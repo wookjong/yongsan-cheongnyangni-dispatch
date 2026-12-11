@@ -1,0 +1,5 @@
+[
+  {"train_id": "G001", "kind": "departure", "duration_s": 60},
+  {"train_id": "K001", "kind": "stop", "at_position_m": 900, "duration_s": 60},
+  {"train_id": "I001", "kind": "slow", "at_position_m": 700, "duration_s": 90, "speed_kmh": 30}
+]
