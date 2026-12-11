@@ -1,0 +1,273 @@
+{"time_s": 28840.0, "event": "APPROACH", "train_id": "S001"}
+{"time_s": 28840.0, "event": "ENTRY_BLOCKED", "train_id": "S001", "blocking_train": "G001"}
+{"time_s": 28860.0, "event": "APPROACH", "train_id": "G001"}
+{"time_s": 28860.0, "event": "APPROACH", "train_id": "K001"}
+{"time_s": 28860.0, "event": "MERGE_COMMIT", "train_id": "G001"}
+{"time_s": 28860.0, "event": "ENTRY", "train_id": "G001", "actual_time_s": 28860.0}
+{"time_s": 28867.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["main", -5]}
+{"time_s": 28869.0, "event": "ENTRY_BLOCKED", "train_id": "K001", "blocking_train": "G001"}
+{"time_s": 28877.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["main", -4]}
+{"time_s": 28880.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["main", -1]}
+{"time_s": 28882.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 28886.0, "event": "ENTRY_BLOCKED", "train_id": "K001", "blocking_train": "S001"}
+{"time_s": 28889.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["main", -3]}
+{"time_s": 28890.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 0]}
+{"time_s": 28890.0, "event": "MERGE_COMMIT", "train_id": "S001"}
+{"time_s": 28890.0, "event": "ENTRY", "train_id": "S001", "actual_time_s": 28890.0}
+{"time_s": 28892.0, "event": "CONSTRAINT_CLEARED", "train_id": "S001"}
+{"time_s": 28894.0, "event": "APPROACH", "train_id": "I001"}
+{"time_s": 28896.0, "event": "ENTRY_BLOCKED", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 28899.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 1]}
+{"time_s": 28902.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["main", -5]}
+{"time_s": 28905.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["main", -2]}
+{"time_s": 28907.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["suin", -1]}
+{"time_s": 28907.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 28908.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 2]}
+{"time_s": 28911.0, "event": "ENTRY_BLOCKED", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 28914.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["main", -4]}
+{"time_s": 28917.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 3]}
+{"time_s": 28918.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 0]}
+{"time_s": 28918.0, "event": "MERGE_COMMIT", "train_id": "K001"}
+{"time_s": 28920.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 28923.0, "event": "ENTRY", "train_id": "K001", "actual_time_s": 28923.92604044258}
+{"time_s": 28926.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 4]}
+{"time_s": 28927.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 1]}
+{"time_s": 28930.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["main", -3]}
+{"time_s": 28935.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 5]}
+{"time_s": 28936.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 2]}
+{"time_s": 28943.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["main", -1]}
+{"time_s": 28944.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 6]}
+{"time_s": 28945.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 3]}
+{"time_s": 28945.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 28953.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 7]}
+{"time_s": 28954.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 4]}
+{"time_s": 28956.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 0]}
+{"time_s": 28956.0, "event": "MERGE_COMMIT", "train_id": "I001"}
+{"time_s": 28962.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 8]}
+{"time_s": 28963.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 5]}
+{"time_s": 28965.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 1]}
+{"time_s": 28968.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["main", -2]}
+{"time_s": 28970.0, "event": "ENTRY", "train_id": "I001", "actual_time_s": 28970.530560174782}
+{"time_s": 28971.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 9]}
+{"time_s": 28972.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 6]}
+{"time_s": 28974.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 2]}
+{"time_s": 28980.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["main", -1]}
+{"time_s": 28980.0, "event": "CATCH_UP", "train_id": "S001", "blocking_train": "G001"}
+{"time_s": 28981.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 7]}
+{"time_s": 28981.0, "event": "INCIDENT", "train_id": "K001", "incident_kind": "stop", "duration_s": 60.0}
+{"time_s": 28983.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 3]}
+{"time_s": 28984.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 10]}
+{"time_s": 28986.0, "event": "CONSTRAINT_CLEARED", "train_id": "S001"}
+{"time_s": 28989.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 0]}
+{"time_s": 28989.0, "event": "APPROACH", "train_id": "G002"}
+{"time_s": 28989.0, "event": "MERGE_COMMIT", "train_id": "G002"}
+{"time_s": 28989.0, "event": "ENTRY", "train_id": "G002", "actual_time_s": 28989.0}
+{"time_s": 28990.0, "event": "CATCH_UP", "train_id": "S001", "blocking_train": "G001"}
+{"time_s": 28991.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 8]}
+{"time_s": 28992.0, "event": "ARRIVAL", "train_id": "G001", "actual_time_s": 28993.0}
+{"time_s": 28993.0, "event": "CATCH_UP", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 28995.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 4]}
+{"time_s": 28997.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 28998.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 1]}
+{"time_s": 29002.0, "event": "CATCH_UP", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 29003.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 9]}
+{"time_s": 29005.0, "event": "INCIDENT", "train_id": "I001", "incident_kind": "slow", "duration_s": 90.0}
+{"time_s": 29007.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 29008.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 2]}
+{"time_s": 29009.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["main", -1]}
+{"time_s": 29016.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29019.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 0]}
+{"time_s": 29020.0, "event": "APPROACH", "train_id": "S002"}
+{"time_s": 29020.0, "event": "MERGE_COMMIT", "train_id": "S002"}
+{"time_s": 29020.0, "event": "ENTRY", "train_id": "S002", "actual_time_s": 29020.0}
+{"time_s": 29021.0, "event": "CATCH_UP", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 29025.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 3]}
+{"time_s": 29027.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29031.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 1]}
+{"time_s": 29031.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29034.0, "event": "APPROACH", "train_id": "K002"}
+{"time_s": 29037.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["suin", -1]}
+{"time_s": 29041.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["main", -5]}
+{"time_s": 29042.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29045.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 11]}
+{"time_s": 29046.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 2]}
+{"time_s": 29047.0, "event": "CONSTRAINT_CLEARED", "train_id": "S001"}
+{"time_s": 29048.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29050.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 0]}
+{"time_s": 29050.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["main", -4]}
+{"time_s": 29052.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29060.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["main", -3]}
+{"time_s": 29060.0, "event": "CATCH_UP", "train_id": "S001", "blocking_train": "G001"}
+{"time_s": 29062.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 1]}
+{"time_s": 29062.0, "event": "MERGE_COMMIT", "train_id": "K002"}
+{"time_s": 29062.0, "event": "CLEAR", "train_id": "G001"}
+{"time_s": 29063.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 12]}
+{"time_s": 29063.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 13]}
+{"time_s": 29064.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 10]}
+{"time_s": 29065.0, "event": "CONSTRAINT_CLEARED", "train_id": "S001"}
+{"time_s": 29071.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["main", -2]}
+{"time_s": 29071.0, "event": "INCIDENT_END", "train_id": "K001"}
+{"time_s": 29073.0, "event": "ENTRY", "train_id": "K002", "actual_time_s": 29073.08338104055}
+{"time_s": 29074.0, "event": "CATCH_UP", "train_id": "K002", "blocking_train": "S002"}
+{"time_s": 29075.0, "event": "ARRIVAL", "train_id": "S001", "actual_time_s": 29076.0}
+{"time_s": 29081.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["main", -1]}
+{"time_s": 29091.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 5]}
+{"time_s": 29093.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 29097.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 0]}
+{"time_s": 29106.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 6]}
+{"time_s": 29117.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 7]}
+{"time_s": 29117.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 4]}
+{"time_s": 29119.0, "event": "CATCH_UP", "train_id": "K001", "blocking_train": "S001"}
+{"time_s": 29119.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29120.0, "event": "APPROACH", "train_id": "G003"}
+{"time_s": 29120.0, "event": "MERGE_COMMIT", "train_id": "G003"}
+{"time_s": 29120.0, "event": "ENTRY", "train_id": "G003", "actual_time_s": 29120.0}
+{"time_s": 29124.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 11]}
+{"time_s": 29126.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 8]}
+{"time_s": 29126.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 29128.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 5]}
+{"time_s": 29129.0, "event": "CATCH_UP", "train_id": "K001", "blocking_train": "S001"}
+{"time_s": 29132.0, "event": "CATCH_UP", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 29135.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29136.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 9]}
+{"time_s": 29138.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 6]}
+{"time_s": 29138.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 3]}
+{"time_s": 29138.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 29140.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29141.0, "event": "CLEAR", "train_id": "S001"}
+{"time_s": 29141.0, "event": "CATCH_UP", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 29142.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 12]}
+{"time_s": 29142.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 13]}
+{"time_s": 29142.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["main", -1]}
+{"time_s": 29144.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 29144.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29147.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 7]}
+{"time_s": 29148.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 4]}
+{"time_s": 29149.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29151.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 10]}
+{"time_s": 29153.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 29154.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29156.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 2]}
+{"time_s": 29157.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 5]}
+{"time_s": 29157.0, "event": "CATCH_UP", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 29158.0, "event": "CONSTRAINT_CLEARED", "train_id": "K002"}
+{"time_s": 29159.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 8]}
+{"time_s": 29161.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29162.0, "event": "ARRIVAL", "train_id": "K001", "actual_time_s": 29163.0}
+{"time_s": 29164.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29165.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29167.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 6]}
+{"time_s": 29167.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 3]}
+{"time_s": 29169.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29174.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29176.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 9]}
+{"time_s": 29176.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 4]}
+{"time_s": 29178.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29180.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 7]}
+{"time_s": 29182.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 1]}
+{"time_s": 29182.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29183.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29184.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29185.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29186.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 5]}
+{"time_s": 29194.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 2]}
+{"time_s": 29196.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 8]}
+{"time_s": 29198.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 6]}
+{"time_s": 29198.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29203.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 0]}
+{"time_s": 29203.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29204.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 3]}
+{"time_s": 29206.0, "event": "CATCH_UP", "train_id": "K002", "blocking_train": "S002"}
+{"time_s": 29209.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29211.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 7]}
+{"time_s": 29213.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 4]}
+{"time_s": 29213.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 1]}
+{"time_s": 29213.0, "event": "CONSTRAINT_CLEARED", "train_id": "K002"}
+{"time_s": 29215.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29216.0, "event": "CATCH_UP", "train_id": "K002", "blocking_train": "S002"}
+{"time_s": 29218.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 11]}
+{"time_s": 29219.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29220.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 29222.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 2]}
+{"time_s": 29223.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 5]}
+{"time_s": 29225.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29228.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29232.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 3]}
+{"time_s": 29235.0, "event": "CLEAR", "train_id": "K001"}
+{"time_s": 29236.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 12]}
+{"time_s": 29236.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 13]}
+{"time_s": 29239.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 6]}
+{"time_s": 29241.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29244.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 4]}
+{"time_s": 29245.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 10]}
+{"time_s": 29245.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29247.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29253.0, "event": "ARRIVAL", "train_id": "I001", "actual_time_s": 29254.0}
+{"time_s": 29259.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 5]}
+{"time_s": 29260.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29268.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 9]}
+{"time_s": 29270.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29283.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29287.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 8]}
+{"time_s": 29289.0, "event": "CONSTRAINT_CLEARED", "train_id": "K002"}
+{"time_s": 29308.0, "event": "CATCH_UP", "train_id": "K002", "blocking_train": "S002"}
+{"time_s": 29309.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 11]}
+{"time_s": 29311.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29314.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 7]}
+{"time_s": 29316.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29324.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29326.0, "event": "CLEAR", "train_id": "I001"}
+{"time_s": 29327.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 12]}
+{"time_s": 29327.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 13]}
+{"time_s": 29329.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29329.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29331.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 10]}
+{"time_s": 29333.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29337.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 6]}
+{"time_s": 29339.0, "event": "ARRIVAL", "train_id": "G002", "actual_time_s": 29340.0}
+{"time_s": 29346.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29350.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 9]}
+{"time_s": 29352.0, "event": "CONSTRAINT_CLEARED", "train_id": "K002"}
+{"time_s": 29371.0, "event": "CATCH_UP", "train_id": "K002", "blocking_train": "S002"}
+{"time_s": 29377.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 8]}
+{"time_s": 29379.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29392.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 11]}
+{"time_s": 29392.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29394.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29400.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 7]}
+{"time_s": 29407.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29409.0, "event": "CLEAR", "train_id": "G002"}
+{"time_s": 29410.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 12]}
+{"time_s": 29410.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 13]}
+{"time_s": 29411.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 10]}
+{"time_s": 29412.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29413.0, "event": "CONSTRAINT_CLEARED", "train_id": "K002"}
+{"time_s": 29422.0, "event": "ARRIVAL", "train_id": "S002", "actual_time_s": 29423.0}
+{"time_s": 29432.0, "event": "CATCH_UP", "train_id": "K002", "blocking_train": "S002"}
+{"time_s": 29438.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 9]}
+{"time_s": 29440.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29453.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29461.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 8]}
+{"time_s": 29471.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 11]}
+{"time_s": 29473.0, "event": "CONSTRAINT_CLEARED", "train_id": "K002"}
+{"time_s": 29488.0, "event": "CLEAR", "train_id": "S002"}
+{"time_s": 29489.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 12]}
+{"time_s": 29489.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 13]}
+{"time_s": 29497.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 10]}
+{"time_s": 29499.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29508.0, "event": "ARRIVAL", "train_id": "K002", "actual_time_s": 29509.0}
+{"time_s": 29512.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29520.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 9]}
+{"time_s": 29564.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 11]}
+{"time_s": 29566.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29579.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29581.0, "event": "CLEAR", "train_id": "K002"}
+{"time_s": 29582.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 12]}
+{"time_s": 29582.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 13]}
+{"time_s": 29584.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29586.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 10]}
+{"time_s": 29594.0, "event": "ARRIVAL", "train_id": "G003", "actual_time_s": 29595.0}
+{"time_s": 29647.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 11]}
+{"time_s": 29664.0, "event": "CLEAR", "train_id": "G003"}
+{"time_s": 29665.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 12]}
+{"time_s": 29665.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 13]}

@@ -1,0 +1,108 @@
+from dataclasses import dataclass, fields
+import json
+import math
+
+
+@dataclass(frozen=True)
+class Vehicle:
+  length_m: float
+  max_speed_kmh: float
+  acceleration_mps2: float
+  braking_mps2: float
+
+
+VEHICLES = {
+  "GYEONGUI": Vehicle(160.0, 110.0, 3.0 / 3.6, 3.5 / 3.6),
+  "SUIN": Vehicle(120.0, 110.0, 3.0 / 3.6, 3.5 / 3.6),
+  "KTX": Vehicle(150.5, 260.0, 2.0 / 3.6, 2.7 / 3.6),
+  "ITX": Vehicle(162.0, 180.0, 2.0 / 3.6, 3.0 / 3.6),
+}
+
+
+@dataclass(frozen=True)
+class Config:
+  route_length_m: float = 2400.0 #왕십리 - 청량리 2400m
+  block_length_m: float = 200.0 #폐색구간 200m
+  approach_length_m: float = 800.0 #왕십리 이전 더미 구간 800m (미정차 열차 속도 조정을 위해)
+  base_speed_kmh: float = 80.0 #기본 주행속도
+  line_speed_kmh: float = 90.0 #최고 주행속도 (지연 발생시)
+  #정지거리 = 반응시간*주행속도 + 열차 정지거리 + 추가 안전거리
+  reaction_s: float = 1.0 #반응시간
+  safety_margin_m: float = 10.0 #추가 안전거리
+  dt_s: float = 1.0
+  lookahead_s: float = 300.0 #Look-ahead 관찰 시간
+  beam_width: int = 3
+  departure_step_s: int = 5
+  departure_window_s: int = 20
+  reorder_window_s: float = 120.0
+  allow_reorder: bool = True
+  max_update_s: float = 30.0
+  min_update_s: float = 15.0
+  recovery_full_delay_s: float = 60.0
+  entry_weight: float = 1.0
+  arrival_weight: float = 1.0
+  unfinished_wait_weight: float = 0.01
+  exit_dwell_s: float = 30.0
+  exit_speed_kmh: float = 40.0
+  max_simulation_s: float = 172800.0
+  snapshot_s: float = 5.0
+  #열차별 지연 가중치
+  ktx_weight: float = 3.0
+  itx_weight: float = 2.0
+  commuter_weight: float = 1.0
+
+  def validate(self):
+    for f in fields(self):
+      value = getattr(self, f.name)
+      if isinstance(value, (int, float)) and not math.isfinite(value):
+        raise ValueError(f"Non-finite configuration: {f.name}")
+    positive = ("route_length_m", "block_length_m", "approach_length_m",
+                "dt_s", "lookahead_s", "beam_width", "departure_step_s",
+                "base_speed_kmh", "line_speed_kmh", "max_update_s",
+                "recovery_full_delay_s", "max_simulation_s", "snapshot_s",
+                "ktx_weight", "itx_weight", "commuter_weight")
+    for name in positive:
+      if getattr(self, name) <= 0:
+        raise ValueError(f"{name} must be positive")
+    for name in ("reaction_s", "safety_margin_m",
+                 "departure_window_s", "reorder_window_s", "min_update_s",
+                 "entry_weight", "arrival_weight", "exit_dwell_s",
+                 "unfinished_wait_weight"):
+      if getattr(self, name) < 0:
+        raise ValueError(f"{name} must be nonnegative")
+    for name in ("beam_width", "departure_step_s", "departure_window_s"):
+      if not isinstance(getattr(self, name), int):
+        raise ValueError(f"{name} must be an integer")
+    if self.dt_s > 1 or self.min_update_s > self.max_update_s:
+      raise ValueError("dt_s must be <= 1; min_update_s <= max_update_s")
+    if not 0 < self.exit_speed_kmh <= self.line_speed_kmh:
+      raise ValueError("Invalid exit_speed_kmh")
+    if not self.base_speed_kmh <= self.line_speed_kmh <= 90:
+      raise ValueError("Require base_speed_kmh <= line_speed_kmh <= 90")
+    for distance in (self.route_length_m, self.approach_length_m):
+      if abs(distance / self.block_length_m - round(distance / self.block_length_m)) > 1e-8:
+        raise ValueError("Route and approach lengths must be multiples of block length")
+
+
+def load_config(path=None):
+  data = {}
+  if path:
+    with open(path, encoding="utf-8-sig") as stream:
+      data = json.load(stream)
+  vehicle_data = data.pop("vehicles", {})
+  try:
+    config = Config(**data)
+  except TypeError as exc:
+    raise ValueError(f"Unknown configuration field: {exc}") from exc
+  config.validate()
+  vehicles = dict(VEHICLES)
+  for kind, values in vehicle_data.items():
+    if kind not in vehicles:
+      raise ValueError(f"Unknown vehicle type: {kind}")
+    base = vars(vehicles[kind]).copy()
+    base.update(values)
+    vehicles[kind] = Vehicle(**base)
+  for vehicle in vehicles.values():
+    if any(not math.isfinite(v) or v <= 0 for v in vars(vehicle).values()):
+      raise ValueError("Vehicle specifications must be finite and positive")
+  return config, vehicles

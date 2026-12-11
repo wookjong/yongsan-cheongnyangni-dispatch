@@ -1,0 +1,342 @@
+{"time_s": 28839.0, "event": "REPLAN", "train_id": "", "cost": 1214.234004865457, "evaluations": 211, "reasons": ["LOOKAHEAD_NEW_TRAIN", "MAX_UPDATE_INTERVAL"]}
+{"time_s": 28840.0, "event": "APPROACH", "train_id": "S001"}
+{"time_s": 28840.0, "event": "MERGE_COMMIT", "train_id": "S001"}
+{"time_s": 28840.0, "event": "ENTRY", "train_id": "S001", "actual_time_s": 28840.0}
+{"time_s": 28854.0, "event": "REPLAN", "train_id": "", "cost": 1209.6448054020107, "evaluations": 202, "reasons": ["APPROACH", "PLAN_DUE"]}
+{"time_s": 28857.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["suin", -1]}
+{"time_s": 28868.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 0]}
+{"time_s": 28868.0, "event": "APPROACH", "train_id": "G001"}
+{"time_s": 28868.0, "event": "APPROACH", "train_id": "K001"}
+{"time_s": 28868.0, "event": "MERGE_COMMIT", "train_id": "G001"}
+{"time_s": 28868.0, "event": "ENTRY", "train_id": "G001", "actual_time_s": 28868.0}
+{"time_s": 28869.0, "event": "REPLAN", "train_id": "", "cost": 1327.4967176249788, "evaluations": 230, "reasons": ["APPROACH", "PLAN_DUE"]}
+{"time_s": 28875.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["main", -5]}
+{"time_s": 28875.0, "event": "ENTRY_BLOCKED", "train_id": "K001", "blocking_train": "G001"}
+{"time_s": 28877.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 1]}
+{"time_s": 28884.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["main", -4]}
+{"time_s": 28884.0, "event": "REPLAN", "train_id": "", "cost": 1422.1212420022039, "evaluations": 205, "reasons": ["ENTRY_BLOCKED", "ENTRY_RESOURCE_CHANGED", "PLAN_DUE"]}
+{"time_s": 28886.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 2]}
+{"time_s": 28886.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 28887.0, "event": "ENTRY_BLOCKED", "train_id": "K001", "blocking_train": "G001"}
+{"time_s": 28888.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["main", -1]}
+{"time_s": 28890.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 28894.0, "event": "ENTRY_BLOCKED", "train_id": "K001", "blocking_train": "G001"}
+{"time_s": 28895.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 3]}
+{"time_s": 28896.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["main", -3]}
+{"time_s": 28896.0, "event": "APPROACH", "train_id": "I001"}
+{"time_s": 28898.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 0]}
+{"time_s": 28898.0, "event": "ENTRY_BLOCKED", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 28899.0, "event": "REPLAN", "train_id": "", "cost": 1497.967768570304, "evaluations": 194, "reasons": ["APPROACH", "CONSTRAINT_CLEARED", "ENTRY_BLOCKED", "ENTRY_RESOURCE_CHANGED"]}
+{"time_s": 28900.0, "event": "MERGE_COMMIT", "train_id": "K001"}
+{"time_s": 28900.0, "event": "CATCH_UP", "train_id": "G001", "blocking_train": "S001"}
+{"time_s": 28900.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 28904.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 4]}
+{"time_s": 28904.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["main", -5]}
+{"time_s": 28906.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 1]}
+{"time_s": 28906.0, "event": "CONSTRAINT_CLEARED", "train_id": "G001"}
+{"time_s": 28908.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["main", -2]}
+{"time_s": 28909.0, "event": "CATCH_UP", "train_id": "G001", "blocking_train": "S001"}
+{"time_s": 28910.0, "event": "ENTRY", "train_id": "K001", "actual_time_s": 28910.5303523183}
+{"time_s": 28910.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 28912.0, "event": "CATCH_UP", "train_id": "K001", "blocking_train": "G001"}
+{"time_s": 28913.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 5]}
+{"time_s": 28914.0, "event": "REPLAN", "train_id": "", "cost": 1592.86038583704, "evaluations": 201, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED", "PLAN_DUE"]}
+{"time_s": 28914.0, "event": "ENTRY_BLOCKED", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 28915.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 2]}
+{"time_s": 28915.0, "event": "CONSTRAINT_CLEARED", "train_id": "G001"}
+{"time_s": 28916.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["main", -4]}
+{"time_s": 28917.0, "event": "CATCH_UP", "train_id": "G001", "blocking_train": "S001"}
+{"time_s": 28917.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 28918.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["main", -1]}
+{"time_s": 28920.0, "event": "CATCH_UP", "train_id": "K001", "blocking_train": "G001"}
+{"time_s": 28920.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 28922.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 6]}
+{"time_s": 28923.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 3]}
+{"time_s": 28924.0, "event": "CONSTRAINT_CLEARED", "train_id": "G001"}
+{"time_s": 28924.0, "event": "ENTRY_BLOCKED", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 28925.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 28926.0, "event": "CATCH_UP", "train_id": "G001", "blocking_train": "S001"}
+{"time_s": 28927.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 0]}
+{"time_s": 28927.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["main", -3]}
+{"time_s": 28928.0, "event": "CATCH_UP", "train_id": "K001", "blocking_train": "G001"}
+{"time_s": 28929.0, "event": "REPLAN", "train_id": "", "cost": 1678.13415659748, "evaluations": 238, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED", "ENTRY_BLOCKED", "ENTRY_RESOURCE_CHANGED"]}
+{"time_s": 28929.0, "event": "MERGE_COMMIT", "train_id": "I001"}
+{"time_s": 28929.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 28931.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 7]}
+{"time_s": 28932.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 4]}
+{"time_s": 28933.0, "event": "CONSTRAINT_CLEARED", "train_id": "G001"}
+{"time_s": 28934.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 28935.0, "event": "CATCH_UP", "train_id": "G001", "blocking_train": "S001"}
+{"time_s": 28935.0, "event": "ENTRY_BLOCKED", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 28936.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 1]}
+{"time_s": 28937.0, "event": "CATCH_UP", "train_id": "K001", "blocking_train": "G001"}
+{"time_s": 28938.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["main", -2]}
+{"time_s": 28938.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 28939.0, "event": "ENTRY", "train_id": "I001", "actual_time_s": 28939.2972448372}
+{"time_s": 28940.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 8]}
+{"time_s": 28941.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 5]}
+{"time_s": 28942.0, "event": "CONSTRAINT_CLEARED", "train_id": "G001"}
+{"time_s": 28943.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 28943.0, "event": "CATCH_UP", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 28944.0, "event": "REPLAN", "train_id": "", "cost": 1754.576651551493, "evaluations": 182, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED", "ENTRY_BLOCKED", "ENTRY_RESOURCE_CHANGED", "PLAN_DUE"]}
+{"time_s": 28946.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 2]}
+{"time_s": 28947.0, "event": "CATCH_UP", "train_id": "G001", "blocking_train": "S001"}
+{"time_s": 28948.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["main", -1]}
+{"time_s": 28948.0, "event": "CATCH_UP", "train_id": "K001", "blocking_train": "G001"}
+{"time_s": 28948.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 28949.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 9]}
+{"time_s": 28950.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 6]}
+{"time_s": 28951.0, "event": "CONSTRAINT_CLEARED", "train_id": "G001"}
+{"time_s": 28951.0, "event": "CATCH_UP", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 28952.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 28953.0, "event": "INCIDENT", "train_id": "K001", "incident_kind": "stop", "duration_s": 60.0}
+{"time_s": 28953.0, "event": "REPLAN", "train_id": "", "cost": 1776.794044660968, "evaluations": 198, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED", "INCIDENT"]}
+{"time_s": 28955.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 3]}
+{"time_s": 28956.0, "event": "CATCH_UP", "train_id": "G001", "blocking_train": "S001"}
+{"time_s": 28957.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 0]}
+{"time_s": 28957.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 28959.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 7]}
+{"time_s": 28960.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 10]}
+{"time_s": 28962.0, "event": "CONSTRAINT_CLEARED", "train_id": "G001"}
+{"time_s": 28966.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 4]}
+{"time_s": 28966.0, "event": "CATCH_UP", "train_id": "G001", "blocking_train": "S001"}
+{"time_s": 28968.0, "event": "REPLAN", "train_id": "", "cost": 1837.8588625413847, "evaluations": 207, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 28969.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 8]}
+{"time_s": 28970.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 1]}
+{"time_s": 28972.0, "event": "ARRIVAL", "train_id": "S001", "actual_time_s": 28973.0}
+{"time_s": 28980.0, "event": "APPROACH", "train_id": "G002"}
+{"time_s": 28980.0, "event": "MERGE_COMMIT", "train_id": "G002"}
+{"time_s": 28980.0, "event": "ENTRY", "train_id": "G002", "actual_time_s": 28980.0}
+{"time_s": 28983.0, "event": "REPLAN", "train_id": "", "cost": 1919.8926300342853, "evaluations": 165, "reasons": ["APPROACH", "ARRIVAL", "PLAN_DUE"]}
+{"time_s": 28984.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 9]}
+{"time_s": 28992.0, "event": "INCIDENT", "train_id": "I001", "incident_kind": "slow", "duration_s": 90.0}
+{"time_s": 28992.0, "event": "REPLAN", "train_id": "", "cost": 1974.2459838451678, "evaluations": 165, "reasons": ["INCIDENT"]}
+{"time_s": 29000.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 2]}
+{"time_s": 29000.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["main", -1]}
+{"time_s": 29008.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29009.0, "event": "REPLAN", "train_id": "", "cost": 2081.27309246219, "evaluations": 103, "reasons": ["CATCH_UP"]}
+{"time_s": 29010.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 0]}
+{"time_s": 29020.0, "event": "APPROACH", "train_id": "S002"}
+{"time_s": 29020.0, "event": "MERGE_COMMIT", "train_id": "S002"}
+{"time_s": 29020.0, "event": "CATCH_UP", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 29020.0, "event": "ENTRY", "train_id": "S002", "actual_time_s": 29020.0}
+{"time_s": 29021.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 11]}
+{"time_s": 29023.0, "event": "CONSTRAINT_CLEARED", "train_id": "G001"}
+{"time_s": 29024.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 3]}
+{"time_s": 29024.0, "event": "REPLAN", "train_id": "", "cost": 2109.9983746085536, "evaluations": 123, "reasons": ["APPROACH", "CATCH_UP", "CONSTRAINT_CLEARED", "PLAN_DUE"]}
+{"time_s": 29025.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 1]}
+{"time_s": 29026.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29034.0, "event": "APPROACH", "train_id": "K002"}
+{"time_s": 29036.0, "event": "CATCH_UP", "train_id": "G001", "blocking_train": "S001"}
+{"time_s": 29037.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["suin", -1]}
+{"time_s": 29038.0, "event": "CLEAR", "train_id": "S001"}
+{"time_s": 29039.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 12]}
+{"time_s": 29039.0, "event": "BLOCK_RELEASE", "train_id": "S001", "block": ["ROUTE", 13]}
+{"time_s": 29039.0, "event": "REPLAN", "train_id": "", "cost": 2150.138662261119, "evaluations": 123, "reasons": ["APPROACH", "CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29041.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["main", -5]}
+{"time_s": 29041.0, "event": "CONSTRAINT_CLEARED", "train_id": "G001"}
+{"time_s": 29042.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29043.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 10]}
+{"time_s": 29043.0, "event": "INCIDENT_END", "train_id": "K001"}
+{"time_s": 29050.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["main", -4]}
+{"time_s": 29051.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 0]}
+{"time_s": 29051.0, "event": "ARRIVAL", "train_id": "G001", "actual_time_s": 29052.0}
+{"time_s": 29054.0, "event": "REPLAN", "train_id": "", "cost": 2228.071031071868, "evaluations": 107, "reasons": ["ARRIVAL", "CATCH_UP", "CONSTRAINT_CLEARED", "INCIDENT_END"]}
+{"time_s": 29060.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["main", -3]}
+{"time_s": 29062.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 5]}
+{"time_s": 29063.0, "event": "MERGE_COMMIT", "train_id": "K002"}
+{"time_s": 29063.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29064.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 29069.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 2]}
+{"time_s": 29069.0, "event": "REPLAN", "train_id": "", "cost": 2317.132158069814, "evaluations": 73, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29069.0, "event": "ENTRY_BLOCKED", "train_id": "K002", "blocking_train": "S002"}
+{"time_s": 29071.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29071.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29072.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["main", -2]}
+{"time_s": 29074.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29074.0, "event": "ENTRY", "train_id": "K002", "actual_time_s": 29074.2718210524}
+{"time_s": 29078.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 6]}
+{"time_s": 29084.0, "event": "REPLAN", "train_id": "", "cost": 2348.509864917256, "evaluations": 59, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED", "ENTRY_BLOCKED", "ENTRY_RESOURCE_CHANGED", "PLAN_DUE"]}
+{"time_s": 29088.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 7]}
+{"time_s": 29088.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 1]}
+{"time_s": 29088.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["main", -1]}
+{"time_s": 29089.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 4]}
+{"time_s": 29090.0, "event": "CATCH_UP", "train_id": "K001", "blocking_train": "G001"}
+{"time_s": 29090.0, "event": "CONSTRAINT_CLEARED", "train_id": "K002"}
+{"time_s": 29091.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29098.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 8]}
+{"time_s": 29099.0, "event": "REPLAN", "train_id": "", "cost": 2367.8388259964536, "evaluations": 59, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29099.0, "event": "CATCH_UP", "train_id": "K002", "blocking_train": "S002"}
+{"time_s": 29102.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 5]}
+{"time_s": 29102.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29104.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 11]}
+{"time_s": 29106.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 29106.0, "event": "CATCH_UP", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 29109.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 0]}
+{"time_s": 29110.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 3]}
+{"time_s": 29111.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 9]}
+{"time_s": 29111.0, "event": "CATCH_UP", "train_id": "K001", "blocking_train": "G001"}
+{"time_s": 29111.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29112.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 6]}
+{"time_s": 29112.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29113.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 29114.0, "event": "REPLAN", "train_id": "", "cost": 2435.550284783562, "evaluations": 59, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29114.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29120.0, "event": "APPROACH", "train_id": "G003"}
+{"time_s": 29120.0, "event": "MERGE_COMMIT", "train_id": "G003"}
+{"time_s": 29120.0, "event": "ENTRY", "train_id": "G003", "actual_time_s": 29120.0}
+{"time_s": 29121.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 4]}
+{"time_s": 29121.0, "event": "CLEAR", "train_id": "G001"}
+{"time_s": 29122.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 12]}
+{"time_s": 29122.0, "event": "BLOCK_RELEASE", "train_id": "G001", "block": ["ROUTE", 13]}
+{"time_s": 29123.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 7]}
+{"time_s": 29124.0, "event": "CONSTRAINT_CLEARED", "train_id": "K001"}
+{"time_s": 29126.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 10]}
+{"time_s": 29128.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 2]}
+{"time_s": 29129.0, "event": "REPLAN", "train_id": "", "cost": 2331.4707712335094, "evaluations": 49, "reasons": ["APPROACH", "CONSTRAINT_CLEARED", "PLAN_DUE"]}
+{"time_s": 29130.0, "event": "CONSTRAINT_CLEARED", "train_id": "K002"}
+{"time_s": 29137.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 5]}
+{"time_s": 29138.0, "event": "ARRIVAL", "train_id": "K001", "actual_time_s": 29139.0}
+{"time_s": 29139.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29140.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29142.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 3]}
+{"time_s": 29144.0, "event": "REPLAN", "train_id": "", "cost": 2360.5927903001866, "evaluations": 40, "reasons": ["ARRIVAL", "CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29146.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29147.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["main", -1]}
+{"time_s": 29153.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 6]}
+{"time_s": 29155.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 1]}
+{"time_s": 29157.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29158.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29159.0, "event": "REPLAN", "train_id": "", "cost": 2381.7618411854323, "evaluations": 40, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29166.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 8]}
+{"time_s": 29167.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 4]}
+{"time_s": 29168.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29169.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29174.0, "event": "REPLAN", "train_id": "", "cost": 2436.9094791028556, "evaluations": 40, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29176.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29177.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 0]}
+{"time_s": 29177.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29181.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29181.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29182.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 2]}
+{"time_s": 29183.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 5]}
+{"time_s": 29184.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29188.0, "event": "CATCH_UP", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 29189.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 7]}
+{"time_s": 29189.0, "event": "REPLAN", "train_id": "", "cost": 2369.204732973046, "evaluations": 40, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29191.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29192.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 9]}
+{"time_s": 29194.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 11]}
+{"time_s": 29194.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29195.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29196.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 29199.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29203.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 1]}
+{"time_s": 29204.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 6]}
+{"time_s": 29204.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 3]}
+{"time_s": 29204.0, "event": "REPLAN", "train_id": "", "cost": 2385.772807323809, "evaluations": 40, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29206.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29208.0, "event": "CATCH_UP", "train_id": "I001", "blocking_train": "K001"}
+{"time_s": 29208.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29211.0, "event": "CLEAR", "train_id": "K001"}
+{"time_s": 29212.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 12]}
+{"time_s": 29212.0, "event": "BLOCK_RELEASE", "train_id": "K001", "block": ["ROUTE", 13]}
+{"time_s": 29214.0, "event": "CONSTRAINT_CLEARED", "train_id": "I001"}
+{"time_s": 29214.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29215.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 8]}
+{"time_s": 29216.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 10]}
+{"time_s": 29217.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29218.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29219.0, "event": "REPLAN", "train_id": "", "cost": 1890.1097921447727, "evaluations": 40, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29221.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29224.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 2]}
+{"time_s": 29225.0, "event": "ARRIVAL", "train_id": "I001", "actual_time_s": 29226.0}
+{"time_s": 29229.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29229.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29232.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 7]}
+{"time_s": 29233.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 4]}
+{"time_s": 29234.0, "event": "REPLAN", "train_id": "", "cost": 1900.1022477632469, "evaluations": 31, "reasons": ["ARRIVAL", "CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29235.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29249.0, "event": "REPLAN", "train_id": "", "cost": 1905.23715546932, "evaluations": 31, "reasons": ["CONSTRAINT_CLEARED"]}
+{"time_s": 29276.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 9]}
+{"time_s": 29276.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29277.0, "event": "REPLAN", "train_id": "", "cost": 1892.4099528315965, "evaluations": 31, "reasons": ["CATCH_UP"]}
+{"time_s": 29278.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29281.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 11]}
+{"time_s": 29283.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29287.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 5]}
+{"time_s": 29287.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 3]}
+{"time_s": 29291.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29292.0, "event": "REPLAN", "train_id": "", "cost": 1892.4099528315965, "evaluations": 31, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29293.0, "event": "CATCH_UP", "train_id": "G002", "blocking_train": "I001"}
+{"time_s": 29295.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 8]}
+{"time_s": 29298.0, "event": "CLEAR", "train_id": "I001"}
+{"time_s": 29299.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 12]}
+{"time_s": 29299.0, "event": "BLOCK_RELEASE", "train_id": "I001", "block": ["ROUTE", 13]}
+{"time_s": 29301.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 10]}
+{"time_s": 29301.0, "event": "CONSTRAINT_CLEARED", "train_id": "G002"}
+{"time_s": 29303.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29307.0, "event": "REPLAN", "train_id": "", "cost": 1551.8154631571997, "evaluations": 31, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29309.0, "event": "ARRIVAL", "train_id": "G002", "actual_time_s": 29310.0}
+{"time_s": 29310.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29312.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 6]}
+{"time_s": 29312.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29313.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 4]}
+{"time_s": 29314.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29316.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 9]}
+{"time_s": 29322.0, "event": "REPLAN", "train_id": "", "cost": 1551.8154631571997, "evaluations": 22, "reasons": ["ARRIVAL", "CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29352.0, "event": "REPLAN", "train_id": "", "cost": 1551.8154631571997, "evaluations": 22, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 29353.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 7]}
+{"time_s": 29356.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 5]}
+{"time_s": 29362.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 11]}
+{"time_s": 29364.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29367.0, "event": "REPLAN", "train_id": "", "cost": 1551.8154631571997, "evaluations": 22, "reasons": ["CONSTRAINT_CLEARED"]}
+{"time_s": 29377.0, "event": "CATCH_UP", "train_id": "S002", "blocking_train": "G002"}
+{"time_s": 29379.0, "event": "CLEAR", "train_id": "G002"}
+{"time_s": 29380.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 12]}
+{"time_s": 29380.0, "event": "BLOCK_RELEASE", "train_id": "G002", "block": ["ROUTE", 13]}
+{"time_s": 29381.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 10]}
+{"time_s": 29382.0, "event": "REPLAN", "train_id": "", "cost": 1361.8154631571997, "evaluations": 22, "reasons": ["CATCH_UP"]}
+{"time_s": 29382.0, "event": "CONSTRAINT_CLEARED", "train_id": "S002"}
+{"time_s": 29388.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 8]}
+{"time_s": 29390.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 6]}
+{"time_s": 29392.0, "event": "ARRIVAL", "train_id": "S002", "actual_time_s": 29393.0}
+{"time_s": 29397.0, "event": "REPLAN", "train_id": "", "cost": 1361.8154631571997, "evaluations": 13, "reasons": ["ARRIVAL", "CONSTRAINT_CLEARED"]}
+{"time_s": 29427.0, "event": "REPLAN", "train_id": "", "cost": 1361.8154631571997, "evaluations": 13, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 29438.0, "event": "CATCH_UP", "train_id": "K002", "blocking_train": "S002"}
+{"time_s": 29440.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 9]}
+{"time_s": 29441.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 11]}
+{"time_s": 29442.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 7]}
+{"time_s": 29442.0, "event": "REPLAN", "train_id": "", "cost": 1361.8154631571997, "evaluations": 13, "reasons": ["CATCH_UP"]}
+{"time_s": 29443.0, "event": "CONSTRAINT_CLEARED", "train_id": "K002"}
+{"time_s": 29453.0, "event": "CATCH_UP", "train_id": "K002", "blocking_train": "S002"}
+{"time_s": 29457.0, "event": "REPLAN", "train_id": "", "cost": 1361.8154631571997, "evaluations": 13, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29458.0, "event": "CLEAR", "train_id": "S002"}
+{"time_s": 29459.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 12]}
+{"time_s": 29459.0, "event": "BLOCK_RELEASE", "train_id": "S002", "block": ["ROUTE", 13]}
+{"time_s": 29460.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29461.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 10]}
+{"time_s": 29461.0, "event": "CONSTRAINT_CLEARED", "train_id": "K002"}
+{"time_s": 29463.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 8]}
+{"time_s": 29463.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29472.0, "event": "REPLAN", "train_id": "", "cost": 1133.8154631571997, "evaluations": 13, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29473.0, "event": "ARRIVAL", "train_id": "K002", "actual_time_s": 29474.0}
+{"time_s": 29487.0, "event": "REPLAN", "train_id": "", "cost": 1133.8154631571997, "evaluations": 4, "reasons": ["ARRIVAL"]}
+{"time_s": 29517.0, "event": "REPLAN", "train_id": "", "cost": 1133.8154631571997, "evaluations": 4, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 29521.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29523.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 9]}
+{"time_s": 29529.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 11]}
+{"time_s": 29531.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29532.0, "event": "REPLAN", "train_id": "", "cost": 1133.8154631571997, "evaluations": 4, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 29542.0, "event": "CATCH_UP", "train_id": "G003", "blocking_train": "K002"}
+{"time_s": 29546.0, "event": "CLEAR", "train_id": "K002"}
+{"time_s": 29547.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 12]}
+{"time_s": 29547.0, "event": "BLOCK_RELEASE", "train_id": "K002", "block": ["ROUTE", 13]}
+{"time_s": 29547.0, "event": "REPLAN", "train_id": "", "cost": 299.0, "evaluations": 4, "reasons": ["CATCH_UP"]}
+{"time_s": 29549.0, "event": "CONSTRAINT_CLEARED", "train_id": "G003"}
+{"time_s": 29550.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 10]}
+{"time_s": 29558.0, "event": "ARRIVAL", "train_id": "G003", "actual_time_s": 29559.0}
+{"time_s": 29611.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 11]}
+{"time_s": 29628.0, "event": "CLEAR", "train_id": "G003"}
+{"time_s": 29629.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 12]}
+{"time_s": 29629.0, "event": "BLOCK_RELEASE", "train_id": "G003", "block": ["ROUTE", 13]}

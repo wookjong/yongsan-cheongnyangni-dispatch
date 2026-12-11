@@ -1,0 +1,806 @@
+{
+  "K5003": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "801": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5005": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2001": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "803": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5007": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5009": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5011": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5013": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2003": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "K5015": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5017": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5019": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K6026": {
+    "length_m": 120.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5701": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5021": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5023": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5703": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2005": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "K5025": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "805": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5705": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5027": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5029": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5031": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5033": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2007": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "705": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5035": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5037": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K6308": {
+    "length_m": 120.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5039": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5041": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5043": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5045": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "809": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K6064": {
+    "length_m": 120.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5047": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2009": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "K5049": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5051": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5053": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5055": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2011": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "707": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5057": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5059": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K6528": {
+    "length_m": 120.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5061": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5063": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2013": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "K6532": {
+    "length_m": 120.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "811": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5065": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5067": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5069": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2015": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "K5071": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "709": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5073": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5075": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5077": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "711": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "S2017": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "K6106": {
+    "length_m": 120.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5079": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5081": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5083": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5085": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5087": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "845": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5089": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2019": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "K6550": {
+    "length_m": 120.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5091": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5093": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5095": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2021": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "715": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5097": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5099": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5101": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K6556": {
+    "length_m": 120.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5103": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2023": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "819": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5105": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5107": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5109": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5111": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5113": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2025": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "K5115": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5117": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "847": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5119": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5121": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5707": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K6172": {
+    "length_m": 120.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2027": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "821": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5851": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5123": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5125": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5127": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5129": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5131": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "849": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "S2029": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "823": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5133": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5135": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2031": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "K5137": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5139": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5141": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5143": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2033": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "K5145": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "719": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5147": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5853": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5149": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "827": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "K5151": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5153": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5155": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "S2035": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "K5157": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5159": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5161": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5163": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5165": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K5167": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  }
+}

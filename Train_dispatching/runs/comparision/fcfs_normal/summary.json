@@ -1,0 +1,27 @@
+{
+  "policy": "fcfs",
+  "train_count": 8,
+  "completed": 8,
+  "weighted_time_deviation": 1973.3285143752364,
+  "unweighted_time_deviation_s": 1145.7761714584121,
+  "total_arrival_lateness_s": 1134.0,
+  "searches": 0,
+  "rollouts": 0,
+  "rejected_rollouts": 0,
+  "search_wall_s": 0,
+  "simulation_steps": 804,
+  "safety_checks": 2901,
+  "safety_violations": 0,
+  "untriggered_incidents": [],
+  "entry_order": [
+    "G001",
+    "S001",
+    "K001",
+    "I001",
+    "G002",
+    "S002",
+    "K002",
+    "G003"
+  ],
+  "wall_s": 0.09322840000004362
+}
