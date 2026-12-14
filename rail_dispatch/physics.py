@@ -109,6 +109,8 @@ class World:
     self.config = config
     self.track = track or load_track(config.track_file or TRACK_FILE)
     self.conflicts = conflict_map(self.track)
+    # Segment마다 함께 볼 자원(자기 자신 + 진로 충돌 Segment)이다. owner()가 매번 만들지 않게 미리 둔다.
+    self.near = {key: (key, *others) for key, others in self.conflicts.items()}
     services = [self.resolve(s) for s in services]
     self.paths = {s.id: self.make_path(s) for s in services}
     extra = {}
@@ -224,7 +226,7 @@ class World:
   def owner(self, key, ident):
     # key 또는 그와 진로가 충돌하는 Segment를 점유·예약한 다른 열차다.
     for table in (self.occupied, self.reserved):
-      for k in (key, *self.conflicts.get(key, ())):
+      for k in self.near.get(key, (key,)):
         if table.get(k, ident) != ident:
           return table[k]
     return None
