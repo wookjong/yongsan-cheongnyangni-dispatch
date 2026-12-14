@@ -191,6 +191,61 @@ class DelayTests(unittest.TestCase):
     self.assertLessEqual(max(f[0]["A"][1] for f in frames), CONFIG.line_speed_kmh / 3.6 + 1e-6)
 
 
+def station_times(world, frames, ident):
+  # 궤적에서 역마다 앞머리가 닿은 시각과 떠난 시각이다. frames[i]는 world.start + i + 1 초의 상태다.
+  path, result = world.paths[ident], {}
+  for code in world.track["stations"]:
+    if code not in path.route.stops or path.route.stops[code] < path.offset:
+      continue
+    x = path.route.stops[code] - path.offset
+    steps = [i for i, (state, _) in enumerate(frames) if abs(state[ident][0] - x) < 0.05 and state[ident][2] != "PENDING"]
+    passed = next(i for i, (state, _) in enumerate(frames) if state[ident][0] >= x - 0.05)
+    t0 = world.start + 1
+    result[code] = (t0 + passed, t0 + (steps[-1] if steps else passed))
+  return result
+
+
+class TimetableTests(unittest.TestCase):
+  # 역별 시간표 시각(times)을 주면 그 시각점을 차례로 맞추고, 정차역에서 예정 출발 전에 떠나지 않는다.
+  def test_follows_station_times_and_holds(self):
+    free = World([service("A")], CONFIG)
+    frames, _ = finish(free)
+    base = station_times(free, frames, "A")
+    # 옥수 출발을 2분 늦춘 시간표: 옥수 이전은 그대로, 옥수 이후는 2분씩 늦다.
+    times = tuple((c, base[c][1] + (120 if c in ("OS", "EB", "WS") else 0)) for c in ("IC", "SB", "HN", "OS", "EB", "WS"))
+    a = replace(service("A"), times=times, arrival=service("A").arrival + 120)
+    world = World([a], CONFIG)
+    frames, _ = finish(world)
+    got = station_times(world, frames, "A")
+    for code, depart in times:
+      self.assertGreaterEqual(got[code][1], depart - 1, code)  # 일찍 떠나지 않는다
+      self.assertLessEqual(got[code][1], depart + 10, code)
+    self.assertLessEqual(abs(world.trains["A"].arrived - a.arrival), 10)
+    # 시간표 추종 속도라서 옥수에 2분 일찍 와서 기다리지 않고, 앞 구간을 천천히 달린다.
+    self.assertLess(got["OS"][1] - got["OS"][0], 60)
+
+  def test_ktx_passing_time(self):
+    free = World([service("K", "KTX")], CONFIG)
+    frames, _ = finish(free)
+    passing = station_times(free, frames, "K")["WS"][0] + 90
+    k = replace(service("K", "KTX"), times=(("WS", passing),), arrival=service("K", "KTX").arrival + 90)
+    world = World([k], CONFIG)
+    frames, _ = finish(world)
+    self.assertLessEqual(abs(station_times(world, frames, "K")["WS"][0] - passing), 10)
+    self.assertLessEqual(abs(world.trains["K"].arrived - k.arrival), 10)
+
+  def test_late_train_catches_next_point_not_by_waiting(self):
+    # 늦은 열차는 정차역에서 기다릴 일이 없고, 시간표 시각점이 있어도 청량리 도착 지연은 시각점이 없을 때와 같다.
+    free = World([service("A")], CONFIG)
+    frames, _ = finish(free)
+    times = tuple((c, d) for c, (_, d) in station_times(free, frames, "A").items() if c not in ("YS", "CR"))
+    late = World([replace(service("A", delay=90), times=times)], CONFIG)
+    finish(late)
+    plain = World([service("A", delay=90)], CONFIG)
+    finish(plain)
+    self.assertLessEqual(abs(late.trains["A"].arrived - plain.trains["A"].arrived), 10)
+
+
 class TrackUseTests(unittest.TestCase):
   def test_seobinggo_loop_lets_ktx_overtake(self):
     def arrivals(loop):
@@ -292,6 +347,14 @@ class SafetyTests(unittest.TestCase):
             held[key] = ident
         for key, owner in held.items():
           self.assertFalse(any(held.get(o, owner) != owner for o in pairs.get(key, ())), (seed, key))
+
+  def test_stop_point_at_authority_end(self):
+    # 왕십리에 서려는 경의중앙 앞에서 수인분당이 합류 진로를 잡아 이동권한이 승강장 끝에서 끊겨도 그 자리에 선다.
+    # (합성 60분 시간표에서 G03이 이 경우였다. 전에는 반응거리 때문에 제동 불가로 중단됐다.)
+    services = load_timetable(Path(__file__).parent / "data" / "route_sample_60min.csv", VEHICLES, CONFIG)
+    world = World(services, CONFIG)
+    finish(world, 20000)
+    self.assertTrue(all(t.state == "DONE" for t in world.trains.values()))
 
   def test_unsafe_candidate_rejected_before_movement(self):
     world = World([service()], CONFIG)
@@ -413,6 +476,17 @@ class InputTests(unittest.TestCase):
       world = World([g, e, k], CONFIG)
       self.assertEqual(world.trains["K"].service.lane, "seoul")
       self.assertEqual(world.paths["E"].stops, ())
+
+  def test_times_column(self):
+    with tempfile.TemporaryDirectory() as folder:
+      path = self.write(folder, "train_id,train_type,scheduled_departure,scheduled_arrival,times\n"
+                                "G,GYEONGUI,08:00,08:22,IC=08:03:30 OS=08:11:00\nK,KTX,08:05,08:20,\n")
+      g, k = load_timetable(path, VEHICLES, CONFIG)
+      self.assertEqual((g.times, k.times), ((("IC", 29010), ("OS", 29460)), ()))
+      for row in ("G,GYEONGUI,08:00,08:22,IC=07:59:00", "G,GYEONGUI,08:00,08:22,ZZ=08:05", "G,GYEONGUI,08:00,08:22,IC08:05"):
+        bad = self.write(folder, "train_id,train_type,scheduled_departure,scheduled_arrival,times\n" + row + "\n")
+        with self.assertRaises(ValueError):
+          load_timetable(bad, VEHICLES, CONFIG)
 
   def test_bad_route_columns_rejected(self):
     for row in ("G,GYEONGUI,08:00,08:20,YS-XX,,0,,", "G,GYEONGUI,08:00,08:20,,ZZ,0,,", "G,GYEONGUI,08:00,08:20,,,0,CR-9,",
