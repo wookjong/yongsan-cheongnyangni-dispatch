@@ -1,0 +1,50 @@
+{
+  "note": "용산->청량리(하행) 선로 모델. 역 위치·폐색·선로 이름·진로 충돌은 v4.6 연구 자료(yongsan_cheongnyangni_network_v4_6.json)에서 가져왔고 실측 배선이 아니다. 길이 표시가 assumed인 값은 가정이다.",
+  "block_length_m": 200,
+  "platform_length_m": 200,
+  "junction_length_m": 100,
+  "assumed": ["platform_length_m", "junction_length_m", "approaches", "terminal.exit_length_m", "폐색 200 m (왕십리-청량리 외 구간은 외삽)", "분기기 위치·진로 충돌"],
+
+  "stations": {
+    "YS": ["용산", 0.0], "IC": ["이촌", 1.9], "SB": ["서빙고", 3.6], "HN": ["한남", 5.5],
+    "OS": ["옥수", 7.1], "EB": ["응봉", 8.9], "WS": ["왕십리", 10.3], "CR": ["청량리", 12.7]
+  },
+
+  "approaches": {
+    "seoul": {"length_m": 3200, "to": "YS-KTX", "note": "서울역->용산 영업거리 근사. 실제 통과 경로 길이와 다를 수 있고 KTX 전용 선로로 보지 않는다."},
+    "susaek": {"length_m": null, "to": "YS-KTX", "note": "화물 수색 방면. 거리 미확인"},
+    "noryangjin": {"length_m": null, "to": "YS-KTX", "note": "화물 노량진 방면. 거리 미확인"}
+  },
+
+  "origins": {
+    "YS-GJ-DN": {"junction": "J_YS:GJ>DN", "platform": true, "note": "용산선(효창공원앞)에서 오는 경의중앙선"},
+    "YS-TERM": {"junction": "J_YS:TERM>DN", "platform": true, "note": "용산 시발 ITX-청춘·경의중앙선"},
+    "YS-KTX": {"junction": "J_YS:KTX>DN", "platform": false, "note": "서울역 KTX·화물 통과선, 용산 정차 없음"}
+  },
+
+  "loops": {
+    "SB": {"entry": "J_SB:DN_ENTRY", "main": "SB-DN-MAIN", "loop": "SB-DN-LOOP", "exit": "J_SB:DN_EXIT"}
+  },
+
+  "merges": {
+    "WS": {"main": "WS-GJ-DN", "main_junction": "J_WS:GJ>DN", "branch": "WS-BD-3", "branch_junction": "J_WS:L>DN",
+           "note": "수인분당선 승강장에서 연결선을 거쳐 본선 하선에 합류"}
+  },
+
+  "terminal": {
+    "station": "CR",
+    "exit_length_m": 400,
+    "platforms": {
+      "CR-3": {"junction": "J_CR:DN>3", "kinds": ["KTX", "FREIGHT"]},
+      "CR-4": {"junction": "J_CR:DN>4", "kinds": ["GYEONGUI", "ITX"]},
+      "CR-BD": {"junction": "J_CR:XO", "kinds": ["SUIN"], "terminates": true}
+    },
+    "through": {"FREIGHT": "CR-3"}
+  },
+
+  "conflicts": [
+    ["J_YS:GJ>DN", "J_YS:KTX>DN"], ["J_YS:GJ>DN", "J_YS:TERM>DN"], ["J_YS:KTX>DN", "J_YS:TERM>DN"],
+    ["J_WS:GJ>DN", "J_WS:L>DN"],
+    ["J_CR:DN>3", "J_CR:DN>4"], ["J_CR:DN>3", "J_CR:XO"], ["J_CR:DN>4", "J_CR:XO"]
+  ]
+}
