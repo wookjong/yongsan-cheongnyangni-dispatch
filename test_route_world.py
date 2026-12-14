@@ -1,0 +1,394 @@
+"""용산->청량리로 넓힌 World(진입·지연·선로 수·승강장·대피선)와 Beam 연결 테스트.
+
+팀 원본 tests/test_simulator.py(왕십리->청량리 모델)의 검사를 새 경로로 옮긴 것과 확장 모델의 edge case를 함께 둔다.
+"""
+import random
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+import target  # noqa: F401  구현 폴더를 import 경로에 넣는다
+from rail_dispatch.physics import World
+
+if not hasattr(World, "make_path"):
+  raise unittest.SkipTest("용산->청량리 모델이 아닌 구현 폴더")
+from rail_dispatch.cli import run, random_comparison, random_events
+from rail_dispatch.config import Config, VEHICLES
+from rail_dispatch.io import Service, load_timetable
+from rail_dispatch.physics import Unsafe
+from rail_dispatch.search import Plan, Scheduler
+from rail_dispatch.track import conflict_map, load_track
+
+CONFIG = Config()
+SMALL_BEAM = Config(lookahead_s=70, beam_width=2, departure_window_s=5, min_update_s=15, max_update_s=30)
+
+
+def service(ident="A", kind="GYEONGUI", dep=100, slack=30, delay=0, track=None, **route):
+  # 예정 도착 = 출발 + 45 km/h 추정 주행시간(정차 포함) + slack 이다.
+  draft = Service(ident, kind, dep, dep + 1e6, VEHICLES[kind], {"KTX": 3, "ITX": 2}.get(kind, 1),
+                  departure_delay_s=delay, **route)
+  world = World([draft], CONFIG, track=track)
+  run_s = world.remaining_estimate(world.trains[ident], CONFIG.base_speed_kmh, entry=True)
+  return replace(draft, arrival=dep + round(run_s) + slack)
+
+
+def finish(world, limit=6000):
+  # 매 단계 위치·속도·상태와 점유 선로를 기록하며 끝까지 돌린다.
+  frames, events = [], []
+  while not world.done() and len(frames) < limit:
+    world.prepare()
+    events.extend(world.events)
+    world.advance()
+    events.extend(world.events)
+    frames.append(({i: (t.x, t.v, t.state) for i, t in world.trains.items()}, dict(world.occupied)))
+  if not world.done():
+    raise AssertionError("World did not finish")
+  return frames, events
+
+
+def oracle_body(world, ident, x):
+  # World.body()를 쓰지 않는 독립 검사: 경로 Segment 구간과 열차 [후미, 앞머리]의 겹침이다.
+  path = world.paths[ident]
+  front = x + path.offset
+  tail = front - world.trains[ident].service.vehicle.length_m
+  starts = path.route.starts
+  return {s.id for i, s in enumerate(path.route.segments) if front > starts[i] + 1e-6 and tail < starts[i + 1] - 1e-6}
+
+
+class TrackCountTests(unittest.TestCase):
+  def test_track_resource_counts(self):
+    world = World([service("G"), service("K", "KTX"), service("I", "ITX"), service("S", "SUIN")], CONFIG)
+    main = [s for s in world.paths["G"].route.segments if s.kind == "block"]
+    self.assertEqual(len(main), 58)
+    self.assertEqual(sum(s.kind == "approach" for s in world.paths["K"].route.segments), 16)
+    # 왕십리-청량리 2.4 km에서 양쪽 분기 구간(100 m씩)과 청량리 승강장(200 m)을 뺀 2.0 km다.
+    self.assertEqual(sum(s.kind == "block" for s in world.paths["S"].route.segments), 10)
+    track = world.track
+    self.assertEqual(len(track["origins"]), 3)
+    self.assertEqual(len(track["terminal"]["platforms"]), 3)
+    self.assertEqual({track["loops"]["SB"]["main"], track["loops"]["SB"]["loop"]}, {"SB-DN-MAIN", "SB-DN-LOOP"})
+    # 진입 역은 용산과 왕십리(수인분당) 두 곳이고, x=0의 절대 위치가 각 역 위치다.
+    self.assertEqual({p.merge for p in world.paths.values()}, {"YS", "WS"})
+    self.assertEqual((world.trains["G"].base, world.trains["S"].base), (0, 10300))
+
+  def test_default_stops_and_dwell(self):
+    world = World([service("G"), service("I", "ITX"), service("K", "KTX"), service("X", stops=())], CONFIG)
+    self.assertEqual(world.paths["G"].stops, (1900, 3600, 5500, 7100, 8900, 10300))
+    self.assertEqual(world.paths["I"].stops, (7100, 10300))
+    self.assertEqual((world.paths["K"].stops, world.paths["X"].stops), ((), ()))
+    self.assertEqual((world.paths["G"].terminal_s, world.paths["K"].terminal_s), (30, 120))
+
+
+class EntryTests(unittest.TestCase):
+  def test_solo_commuter_stops_everywhere_on_time(self):
+    world = World([service()], CONFIG)
+    frames, events = finish(world)
+    train = world.trains["A"]
+    self.assertLessEqual(abs(train.entered - 100), 1)
+    self.assertLessEqual(abs(train.arrived - train.service.arrival), 10)
+    self.assertEqual([e["position_m"] for e in events if e["event"] == "STOP"], list(world.paths["A"].stops))
+    self.assertFalse(any(e["event"] in ("CATCH_UP", "ENTRY_BLOCKED") for e in events))
+    self.assertFalse(world.occupied or world.reserved)
+
+  def test_ktx_starts_stopped_at_seoul_and_passes_yongsan(self):
+    world = World([service("K", "KTX")], CONFIG)
+    train = world.trains["K"]
+    self.assertEqual(train.x, -3400)
+    self.assertLess(train.spawn_at, train.ready - 200)
+    frames, events = finish(world)
+    first = next(f[0]["K"] for f in frames if f[0]["K"][2] == "APPROACH")
+    self.assertLess(first[1], 2.0)  # 서울역 정지 출발
+    at_yongsan = [f[0]["K"] for f in frames if -5 < f[0]["K"][0] < 5]
+    self.assertTrue(at_yongsan and min(v for _, v, _ in at_yongsan) > 3)  # 용산 승강장 없이 통과
+    self.assertGreaterEqual(train.entered, train.ready - 0.01)
+    self.assertLessEqual(abs(train.arrived - train.service.arrival), 15)
+
+  def test_departure_delay_no_early_entry(self):
+    for kind in ("GYEONGUI", "KTX", "SUIN"):
+      world = World([service("A", kind, delay=120)], CONFIG)
+      finish(world)
+      self.assertGreaterEqual(world.trains["A"].entered, 220 - 0.01, kind)
+
+  def test_yongsan_entry_routes_conflict(self):
+    # 용산선 경의중앙과 용산 시발 ITX가 같은 시각에 출발하면 진로가 충돌해 한 열차만 먼저 나간다.
+    world = World([service("G", dep=100), service("I", "ITX", dep=100)], CONFIG)
+    frames, events = finish(world)
+    pairs = conflict_map(world.track)
+    for _, occupied in frames:
+      for key in occupied:
+        self.assertFalse(any(other in occupied and occupied[other] != occupied[key] for other in pairs.get(key, ())))
+    entries = sorted(world.trains.values(), key=lambda t: t.entered)
+    self.assertGreater(entries[1].entered - entries[0].entered, 5)
+
+  def test_merge_points_have_separate_tokens(self):
+    # 용산 열차가 늦어도 왕십리 수인분당 합류는 기다리지 않는다(진입 역마다 순서가 따로다).
+    world = World([service("G", dep=100, delay=300), service("S", "SUIN", dep=150)], CONFIG)
+    finish(world)
+    self.assertLessEqual(abs(world.trains["S"].entered - 150), 1)
+    self.assertGreater(world.trains["G"].entered, world.trains["S"].entered)
+
+  def test_same_origin_keeps_timetable_order(self):
+    world = World([service("G1", dep=100, delay=200), service("G2", dep=160)], CONFIG)
+    finish(world)
+    self.assertEqual(world.entry_sequence, ["G1", "G2"])
+
+  def test_suin_merge_conflicts_with_main_at_wangsimni(self):
+    # 같은 시각에 왕십리 본선 진로와 수인분당 연결선 진로를 함께 쓰지 않는다.
+    lead = service("G", dep=100)
+    world = World([lead, service("S", "SUIN", dep=lead.departure + 1290)], CONFIG)
+    frames, _ = finish(world)
+    both = [o for _, o in frames if "J_WS:GJ>DN" in o and "J_WS:L>DN" in o]
+    self.assertEqual(both, [])
+
+
+class DelayTests(unittest.TestCase):
+  def test_stop_incident_delays_follower(self):
+    incident = {"train_id": "L", "kind": "stop", "at_position_m": 4500, "duration_s": 240, "event_id": 0}
+    world = World([service("L", dep=100), service("F", dep=280)], CONFIG, [incident])
+    frames, events = finish(world)
+    catch = [e for e in events if e["event"] == "CATCH_UP" and e["train_id"] == "F"]
+    self.assertTrue(catch)
+    self.assertEqual(catch[0]["blocking_train"], "L")
+    self.assertGreater(world.trains["L"].arrived - world.trains["L"].service.arrival, 200)
+    self.assertGreater(world.trains["F"].arrived - world.trains["F"].service.arrival, 30)
+
+  def test_stop_event_and_no_future_knowledge(self):
+    incident = {"train_id": "A", "kind": "stop", "at_position_m": 6000, "duration_s": 60, "event_id": 0}
+    world = World([service()], CONFIG, [incident])
+    prediction = world.clone()
+    finish(prediction)
+    finish(world)
+    self.assertEqual(prediction.triggered, set())
+    self.assertEqual(world.triggered, {0})
+    self.assertGreater(world.trains["A"].arrived, prediction.trains["A"].arrived + 50)
+
+  def test_slow_order_caps_speed(self):
+    incident = {"train_id": "K", "kind": "slow", "at_position_m": 2000, "duration_s": 120, "speed_kmh": 30, "event_id": 0}
+    world = World([service("K", "KTX")], CONFIG, [incident])
+    frames, _ = finish(world)
+    self.assertGreater(world.trains["K"].arrived - world.trains["K"].service.arrival, 10)
+
+  def test_recovery_limit_on_full_route(self):
+    def late(config, delay):
+      world = World([service(delay=delay)], config)
+      finish(world)
+      return world.trains["A"].arrived - world.trains["A"].service.arrival
+    # 기본 회복 상한 45 km/h는 시간표 속도와 같아 여유(slack 30 s)만큼만 줄이고, 90이면 더 줄인다.
+    self.assertGreaterEqual(late(CONFIG, 120), 85)
+    self.assertLess(late(Config(recovery_speed_kmh=90), 120), 60)
+
+  def test_impossible_timetable_runs_late_without_error(self):
+    # 시간표가 불가능하면 시간표 순항속도가 최고속도가 되어 그 속도로 달리고, 늦게 도착한다.
+    tight = replace(service(), arrival=service().departure + 300)
+    world = World([tight], CONFIG)
+    frames, _ = finish(world)
+    self.assertGreater(world.trains["A"].arrived, tight.arrival + 400)
+    self.assertLessEqual(max(f[0]["A"][1] for f in frames), CONFIG.line_speed_kmh / 3.6 + 1e-6)
+
+
+class TrackUseTests(unittest.TestCase):
+  def test_seobinggo_loop_lets_ktx_overtake(self):
+    def arrivals(loop):
+      world = World([service("G", dep=100, loop=loop), service("K", "KTX", dep=220, slack=-200)], CONFIG)
+      finish(world)
+      return world.trains["G"].arrived, world.trains["K"].arrived, world
+    g, k, world = arrivals(True)
+    self.assertLess(k, g)
+    self.assertEqual(world.entry_sequence, ["G", "K"])
+    g, k, _ = arrivals(False)
+    self.assertGreater(k, g)
+
+  def test_cheongnyangni_platforms_are_independent(self):
+    # 4번선에 경의중앙이 서 있어도 KTX는 3번선으로 들어간다. 같은 4번선은 앞 열차가 비울 때까지 기다린다.
+    g = service("G", dep=100, terminal_dwell_s=600)
+    k = service("K", "KTX", dep=g.arrival - 900)
+    world = World([g, k], CONFIG)
+    finish(world)
+    gt, kt = world.trains["G"], world.trains["K"]
+    self.assertTrue(gt.arrived < kt.arrived < gt.dwell_until)
+    self.assertLessEqual(abs(kt.arrived - kt.service.arrival), 15)
+    world = World([service("G1", dep=100, stops=()), service("G2", dep=130, stops=())], CONFIG)
+    finish(world)
+    self.assertGreaterEqual(world.trains["G2"].arrived, world.trains["G1"].cleared - 1)
+
+  def test_suin_turnback_holds_platform(self):
+    world = World([service("S1", "SUIN", dep=100), service("S2", "SUIN", dep=160)], CONFIG)
+    finish(world)
+    s1, s2 = world.trains["S1"], world.trains["S2"]
+    self.assertAlmostEqual(s1.cleared - s1.arrived, 210, delta=1)
+    self.assertGreaterEqual(s2.arrived, s1.cleared - 1)
+
+  def test_platform_override(self):
+    world = World([service("G", platform="CR-3")], CONFIG)
+    self.assertEqual(world.paths["G"].route.segments[-1].id, "CR-3")
+    finish(world)
+
+  def test_freight_needs_approach_and_passes_through(self):
+    with self.assertRaises(ValueError):
+      World([Service("F", "FREIGHT", 100, 2000, VEHICLES["FREIGHT"])], CONFIG)
+    track = load_track()
+    track["approaches"]["susaek"]["length_m"] = 2000
+    world = World([service("F", "FREIGHT", track=track, pass_speed_kmh=40)], CONFIG, track=track)
+    frames, _ = finish(world)
+    train = world.trains["F"]
+    at_arrival = [f[0]["F"] for f in frames if abs(f[0]["F"][0] - world.paths["F"].arrival_x) < 15]
+    self.assertTrue(min(v for _, v, _ in at_arrival) > 1)  # 청량리 통과
+    self.assertGreater(train.cleared, train.arrived)
+
+
+class SafetyTests(unittest.TestCase):
+  def test_dense_random_mix_independent_oracle(self):
+    pairs = conflict_map(load_track())
+    kinds = ["GYEONGUI", "ITX", "KTX", "SUIN"]
+    for seed in range(3):
+      rng = random.Random(seed)
+      departure, services = 100.0, []
+      for i in range(10):
+        departure += rng.randint(20, 150)
+        services.append(service(str(i), rng.choice(kinds), departure, loop=rng.random() < 0.3))
+      world = World(services, CONFIG)
+      frames, _ = finish(world, 20000)
+      for state, _ in frames:
+        held = {}
+        for ident, (x, v, phase) in state.items():
+          if phase in ("PENDING", "DONE"):
+            continue
+          self.assertLessEqual(v, 25 + 1e-6)
+          for key in oracle_body(world, ident, x):
+            self.assertNotIn(key, held, (seed, ident, key))
+            held[key] = ident
+        for key, owner in held.items():
+          self.assertFalse(any(held.get(o, owner) != owner for o in pairs.get(key, ())), (seed, key))
+
+  def test_unsafe_candidate_rejected_before_movement(self):
+    world = World([service()], CONFIG)
+    train = world.trains["A"]
+    train.state, train.x, train.v = "RUNNING", 500, 20
+    with self.assertRaises(Unsafe):
+      world.proposed_motion(train, 510, 80)
+    self.assertEqual(train.x, 500)
+
+  def test_release_after_tail_passes(self):
+    world = World([service()], CONFIG)
+    train = world.trains["A"]
+    train.state, train.x = "RUNNING", 200
+    world.resources()
+    self.assertFalse(world.free_for("YS>IC:B01", "B"))
+    self.assertFalse(world.free_for("J_YS:TERM>DN", "B"))  # 용산 분기 진로는 아직 충돌
+    train.x = 700
+    world.resources()
+    self.assertTrue(world.free_for("YS>IC:B01", "B"))
+    self.assertTrue(world.free_for("J_YS:TERM>DN", "B"))
+    self.assertTrue(any(e["event"] == "BLOCK_RELEASE" for e in world.events))
+
+
+class SearchTests(unittest.TestCase):
+  def test_only_distinct_lanes_can_reorder(self):
+    services = [service("A", dep=100), service("B", dep=110), service("K", "KTX", dep=112), service("S", "SUIN", dep=115)]
+    world = World(services, CONFIG)
+    scheduler = Scheduler(world.config)
+    plan = Plan(world.order, world.gates, world.modes)
+    self.assertEqual(scheduler.eligible(world, plan, 0, set(world.order)), ["A", "K", "S"])
+    world.tokens["YS"] = "A"
+    self.assertEqual(scheduler.eligible(world, plan, 0, set(world.order)), ["A"])
+
+  def test_clone_isolated(self):
+    world = World([service()], CONFIG)
+    clone = world.clone()
+    clone.trains["A"].x = 123
+    clone.tokens["YS"] = "A"
+    self.assertEqual((world.trains["A"].x, world.tokens), (0, {}))
+
+  def test_terminal_cost_includes_full_route(self):
+    world = World([service()], CONFIG)
+    scheduler = Scheduler(world.config)
+    early = scheduler.cost(world, {"A"})
+    world.t += 1000
+    self.assertGreater(scheduler.cost(world, {"A"}), early + 1000)
+    pending = world.trains["A"]
+    self.assertLessEqual(scheduler.predicted_delay(world, pending), 1000 + 60)
+
+  def test_beam_runs_on_full_route(self):
+    services = [service("G1", dep=100), service("K", "KTX", dep=200, slack=-100, delay=60),
+                service("S", "SUIN", dep=900), service("G2", dep=400, loop=True)]
+    with tempfile.TemporaryDirectory() as folder:
+      world, scheduler, totals = run(services, SMALL_BEAM, [], folder, "beam", "quiet")
+      self.assertEqual(totals["completed"], 4)
+      self.assertEqual(totals["safety_violations"], 0)
+      self.assertTrue(scheduler.history)
+      for h in scheduler.history:
+        if h["incumbent_cost"] is not None:
+          self.assertLessEqual(h["cost"], h["incumbent_cost"] + 1e-5)
+      self.assertTrue((Path(folder) / "search.jsonl").exists())
+
+
+class PolicyTests(unittest.TestCase):
+  # 피드백 반영분(FCFS = 기본 정책, Beam은 지연 감지 시 재탐색, 무작위 지연 비교)이 전체 구간에서도 성립하는지 본다.
+  def test_fcfs_is_default_policy_without_search(self):
+    services = [service("A"), service("B", dep=400, delay=60), service("S", "SUIN", dep=500)]
+    with tempfile.TemporaryDirectory() as folder:
+      world, scheduler, totals = run(services, CONFIG, [], folder, "fcfs", "quiet")
+      self.assertEqual((totals["searches"], scheduler.deviations), (0, []))
+      self.assertEqual(set(world.modes.values()), {"timetable"})
+      self.assertLess(max(abs(t.arrived - t.service.arrival) for t in world.trains.values() if t.id != "B"), 10)
+
+  def test_beam_replans_on_detected_delay(self):
+    services = [service("A"), service("B", dep=400, delay=60)]
+    with tempfile.TemporaryDirectory() as folder:
+      world, scheduler, totals = run(services, SMALL_BEAM, [], folder, "beam", "quiet")
+      self.assertTrue(any("DELAY_DETECTED" in h["reasons"] for h in scheduler.history))
+      self.assertIn("B", scheduler.delayed)
+      self.assertNotIn("A", scheduler.delayed)
+
+  def test_beam_keeps_default_policy_when_nothing_to_gain(self):
+    services = [service("A"), service("S", "SUIN", dep=600)]
+    with tempfile.TemporaryDirectory() as folder:
+      world, scheduler, totals = run(services, SMALL_BEAM, [], folder, "beam", "quiet")
+      self.assertEqual(scheduler.deviations, [])
+      self.assertEqual(set(world.modes.values()), {"timetable"})
+
+  def test_random_events_inside_each_route(self):
+    services = [service("A"), service("S", "SUIN", dep=200), service("K", "KTX", dep=300)]
+    for seed in range(20):
+      events = random_events(services, CONFIG, seed, 3)
+      self.assertEqual(events, random_events(services, CONFIG, seed, 3))
+      for e in events:
+        if "at_position_m" in e:
+          self.assertLess(e["at_position_m"], 2400 if e["train_id"] == "S" else 12700)
+
+  def test_random_comparison_table(self):
+    services = [service("A"), service("S", "SUIN", dep=300)]
+    with tempfile.TemporaryDirectory() as folder:
+      result = random_comparison(services, SMALL_BEAM, [1], 1, folder)
+      self.assertEqual(result["seeds"], [1])
+      self.assertTrue((Path(folder) / "random_comparison.csv").exists())
+
+
+class InputTests(unittest.TestCase):
+  def write(self, folder, text):
+    path = Path(folder) / "t.csv"
+    path.write_text(text, encoding="utf-8-sig")
+    return path
+
+  def test_route_columns(self):
+    with tempfile.TemporaryDirectory() as folder:
+      path = self.write(folder, "train_id,train_type,scheduled_departure,scheduled_arrival,origin,stops,sb_loop,platform\n"
+                                "G,경의중앙,08:00,08:22,YS-TERM,IC OS WS,1,CR-3\nE,GYEONGUI,08:05,08:20,,-,,\nK,KTX,08:07,08:20,,,,\n")
+      g, e, k = load_timetable(path, VEHICLES, CONFIG)
+      self.assertEqual((g.origin, g.stops, g.loop, g.platform, g.lane), ("YS-TERM", ("IC", "OS", "WS"), True, "CR-3", "YS-TERM"))
+      self.assertEqual((e.stops, e.origin), ((), None))
+      world = World([g, e, k], CONFIG)
+      self.assertEqual(world.trains["K"].service.lane, "seoul")
+      self.assertEqual(world.paths["E"].stops, ())
+
+  def test_bad_route_columns_rejected(self):
+    for row in ("G,GYEONGUI,08:00,08:20,YS-XX,,0,", "G,GYEONGUI,08:00,08:20,,ZZ,0,", "G,GYEONGUI,08:00,08:20,,,0,CR-9"):
+      with tempfile.TemporaryDirectory() as folder:
+        path = self.write(folder, "train_id,train_type,scheduled_departure,scheduled_arrival,origin,stops,sb_loop,platform\n" + row + "\n")
+        with self.assertRaises(ValueError):
+          load_timetable(path, VEHICLES, CONFIG)
+
+
+if __name__ == "__main__":
+  unittest.main()

@@ -30,7 +30,7 @@ class TrackTests(unittest.TestCase):
     self.assertIn("J_SB:DN_ENTRY", main)
 
   def test_suin_merges_at_wangsimni(self):
-    suin = build_route(self.track, "SUIN")
+    suin = build_route(self.track, "SUIN", "WS-BD-3")
     main = build_route(self.track, "GYEONGUI")
     self.assertEqual(suin.segments[0].id, "WS-BD-3")
     shared = set(ids(suin)) & set(ids(main))
@@ -40,14 +40,15 @@ class TrackTests(unittest.TestCase):
   def test_cheongnyangni_platforms_from_config(self):
     self.assertEqual(build_route(self.track, "KTX", "YS-KTX").segments[-1].id, "CR-3")
     self.assertEqual(build_route(self.track, "ITX", "YS-TERM").segments[-1].id, "CR-4")
-    self.assertEqual(build_route(self.track, "SUIN").segments[-1].id, "CR-BD")
+    self.assertEqual(build_route(self.track, "SUIN", "WS-BD-3").segments[-1].id, "CR-BD")
     freight = build_route(self.track, "FREIGHT", "YS-KTX")
     self.assertEqual(ids(freight)[-2:], ["CR-3", "CR-EXIT"])
     self.assertEqual(build_route(self.track, "GYEONGUI", platform="CR-3").segments[-1].id, "CR-3")
 
   def test_ktx_observed_from_seoul(self):
     route = build_route(self.track, "KTX", "YS-KTX", approach="seoul")
-    self.assertEqual(route.segments[0].kind, "approach")
+    self.assertEqual(route.segments[0].id, "seoul>A:B01")
+    self.assertEqual({s.kind for s in route.segments[:16]}, {"approach"})
     self.assertAlmostEqual(route.stops["YS"], 3400)
     with self.assertRaises(ValueError):
       build_route(self.track, "FREIGHT", "YS-KTX", approach="susaek")

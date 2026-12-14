@@ -10,6 +10,8 @@ from rail_dispatch.io import Service
 from rail_dispatch.physics import World
 from rail_dispatch.cli import run, random_events, random_comparison
 
+# 이 파일은 왕십리->청량리 모델(PBL2_feedback)용이다. 용산->청량리 모델에서는 test_route_world.py가 같은 성질을 검사한다.
+OLD_MODEL = not hasattr(World, "make_path")
 SMALL_BEAM = dict(lookahead_s=70, beam_width=2, departure_window_s=5, min_update_s=15, max_update_s=30)
 
 
@@ -27,6 +29,7 @@ def finish(world, limit=3000):
   raise AssertionError("World did not finish")
 
 
+@unittest.skipUnless(OLD_MODEL, "왕십리->청량리 모델 전용")
 class SpeedPolicyTests(unittest.TestCase):
   def test_timetable_policy_keeps_schedule_without_delay(self):
     world = World([service()], Config())
@@ -48,6 +51,7 @@ class SpeedPolicyTests(unittest.TestCase):
     self.assertLessEqual(abs(running_time(Config(recovery_speed_kmh=90), 0) - on_time), 1)
 
 
+@unittest.skipUnless(OLD_MODEL, "왕십리->청량리 모델 전용")
 class PolicyRoleTests(unittest.TestCase):
   def test_fcfs_is_default_policy_without_search(self):
     services = [service("A"), service("B", dep=130, delay=60)]
@@ -76,6 +80,7 @@ class PolicyRoleTests(unittest.TestCase):
       self.assertEqual(set(world.modes.values()), {"timetable"})
 
 
+@unittest.skipUnless(OLD_MODEL, "왕십리->청량리 모델 전용")
 class RandomDelayTests(unittest.TestCase):
   def test_random_events_reproducible(self):
     services = [service("A"), service("B", dep=200), service("C", dep=300)]
