@@ -60,10 +60,14 @@ class TrackCountTests(unittest.TestCase):
   def test_track_resource_counts(self):
     world = World([service("G"), service("K", "KTX"), service("I", "ITX"), service("S", "SUIN")], CONFIG)
     main = [s for s in world.paths["G"].route.segments if s.kind == "block"]
-    self.assertEqual(len(main), 58)
+    self.assertEqual(len(main), 54)  # 이촌·한남·옥수·응봉 승강장 선로 200 m씩을 뺀 수
     self.assertEqual(sum(s.kind == "approach" for s in world.paths["K"].route.segments), 16)
-    # 왕십리-청량리 2.4 km에서 양쪽 분기 구간(100 m씩)과 청량리 승강장(200 m)을 뺀 2.0 km다.
-    self.assertEqual(sum(s.kind == "block" for s in world.paths["S"].route.segments), 10)
+    # 왕십리-청량리 2.4 km에서 연결선·분기 구간(100 m씩 4개)과 청량리 승강장(200 m)을 뺀 1.8 km다.
+    self.assertEqual(sum(s.kind == "block" for s in world.paths["S"].route.segments), 9)
+    ids = [s.id for s in world.paths["G"].route.segments]
+    self.assertTrue({"IC-DN", "HN-DN", "OS-DN", "EB-DN"} <= set(ids))
+    self.assertEqual([s.id for s in world.paths["S"].route.segments][:3], ["WS-BD-3", "L_WS", "J_WS:L>DN"])
+    self.assertEqual([s.id for s in world.paths["S"].route.segments][-2:], ["J_CR:BDLINK", "CR-BD"])
     track = world.track
     self.assertEqual(len(track["origins"]), 3)
     self.assertEqual(len(track["terminal"]["platforms"]), 3)
@@ -234,6 +238,18 @@ class TrackUseTests(unittest.TestCase):
     s1, s2 = world.trains["S1"], world.trains["S2"]
     self.assertAlmostEqual(s1.cleared - s1.arrived, 210, delta=1)
     self.assertGreaterEqual(s2.arrived, s1.cleared - 1)
+
+  def test_wangsimni_turnback_track(self):
+    # 왕십리 반복선에 들어간 수인분당은 정차+회차 시간 동안 반복선을 점유하고, 들어가는 동안 청량리행 합류 진로와 충돌한다.
+    tb = service("T", "SUIN", dep=100, platform="WS-TB1")
+    world = World([tb, service("S", "SUIN", dep=101), service("U", "SUIN", dep=400, platform="WS-TB1")], CONFIG)
+    self.assertEqual([s.id for s in world.paths["T"].route.segments], ["WS-BD-3", "J_WS:TB1_IN", "WS-TB1"])
+    frames, _ = finish(world)
+    t, u = world.trains["T"], world.trains["U"]
+    self.assertAlmostEqual(t.cleared - t.arrived, 30 + 180, delta=1)
+    self.assertGreaterEqual(u.arrived, t.cleared - 1)  # 같은 반복선은 비울 때까지 기다린다
+    both = [o for _, o in frames if "J_WS:TB1_IN" in o and ("L_WS" in o or "J_WS:L>DN" in o)]
+    self.assertEqual(both, [])
 
   def test_platform_override(self):
     world = World([service("G", platform="CR-3")], CONFIG)
