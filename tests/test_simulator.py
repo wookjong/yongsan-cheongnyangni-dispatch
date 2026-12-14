@@ -284,6 +284,14 @@ class SearchTests(unittest.TestCase):
       for item in scheduler.deviations:
         self.assertIn(item["kind"], ("order", "hold", "speed"))
 
+  def test_beam_keeps_default_policy_when_nothing_to_gain(self):
+    config = Config(lookahead_s=70, beam_width=2, departure_window_s=5, min_update_s=15, max_update_s=30)
+    services = [service("A"), service("B", dep=400)]
+    with tempfile.TemporaryDirectory() as folder:
+      world, scheduler, totals = run(services, config, [], folder, "beam", "quiet")
+      self.assertEqual(scheduler.deviations, [])
+      self.assertEqual(set(world.modes.values()), {"timetable"})
+
   def test_random_events_reproducible(self):
     services = [service("A"), service("B", dep=200), service("C", dep=300)]
     first = random_events(services, Config(), 7, 2)

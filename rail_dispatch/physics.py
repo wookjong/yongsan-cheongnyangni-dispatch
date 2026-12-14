@@ -265,6 +265,26 @@ class World:
     braking_loss = speed / (2 * b)
     return cruise + acceleration_loss + braking_loss + train.stop_remaining
 
+  def minimum_time(self, train, speed_kmh=None):
+    """최고속도(또는 speed_kmh)까지 가속 -> 순항 -> 청량리 정지 제동으로 남은 구간을 가장 빨리 달리는 시간이다.
+
+    짧은 거리에서는 최고속도에 닿기 전에 제동하는 삼각형 속도 곡선을 쓴다. 남은 외부 정차시간을 더한다.
+    """
+    c = self.config
+    cap = (speed_kmh or min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)) / 3.6
+    d = max(0, c.route_length_m - train.x)
+    v0, a, b = train.v, train.service.vehicle.acceleration_mps2, train.service.vehicle.braking_mps2
+    if v0 * v0 / (2 * b) >= d:
+      return (2 * d / v0 if v0 > 0 else 0.0) + train.stop_remaining
+    peak = min(cap, math.sqrt((2 * a * b * d + b * v0 * v0) / (a + b)))
+    if peak < v0:
+      peak = v0
+    accel = max(0, peak - v0) / a
+    accel_d = max(0, peak * peak - v0 * v0) / (2 * a)
+    brake_d = peak * peak / (2 * b)
+    cruise = max(0, d - accel_d - brake_d) / peak
+    return accel + cruise + peak / b + train.stop_remaining
+
   def schedule_speed(self, train):
     """예정 도착시각(여유 schedule_margin_s 포함)을 지키는 가장 낮은 순항속도(km/h)를 구한다.
 

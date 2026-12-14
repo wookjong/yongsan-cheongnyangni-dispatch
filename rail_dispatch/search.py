@@ -29,9 +29,10 @@ class Plan:
 
 
 def plan_order(plan):
-  # 비용으로 정렬한다. 비용이 같으면 Python의 안정 정렬로 기존 후보 순서를 유지한다.
+  # 비용으로 정렬한다. 비용이 같으면 기본 속도 정책(timetable)에서 벗어난 열차가 적은 후보를 앞에 둔다.
+  # 이득 없는 벗어남을 고르지 않기 위해서다. 그래도 같으면 Python의 안정 정렬로 기존 후보 순서를 유지한다.
   # 열차 우선순위는 cost()의 가중치에 이미 포함되므로 여기서 다시 더하지 않는다.
-  return plan.score
+  return round(plan.score, 6), sum(mode != "timetable" for mode in plan.modes.values())
 
 
 class Scheduler:
@@ -127,8 +128,8 @@ class Scheduler:
     cap = min(self.config.line_speed_kmh, train.service.vehicle.max_speed_kmh)
     if train.state == "PENDING":
       start = max(world.t, train.ready)
-      return start + world.remaining_estimate(train, cap) + self.config.approach_length_m * (not train.service.stops_wangsimni) / (cap / 3.6) - train.service.arrival
-    return world.t + world.remaining_estimate(train, cap) - train.service.arrival
+      return start + world.minimum_time(train) + self.config.approach_length_m * (not train.service.stops_wangsimni) / (cap / 3.6) - train.service.arrival
+    return world.t + world.minimum_time(train) - train.service.arrival
 
   def apply(self, world, plan):
     # 실제 World에 적용하면 운행 계획이 바뀌고, 복제 World에 적용하면 후보 평가가 된다.
@@ -161,9 +162,22 @@ class Scheduler:
           if train.service.stops_wangsimni:
             remaining += c.base_speed_kmh / 3.6 / (2 * train.service.vehicle.acceleration_mps2)
           arrival = entry + remaining + train.stop_remaining
+          if world.modes.get(ident, "timetable") == "timetable":
+            # 시간표 추종 열차는 최고속도로도 늦지 않는 한 예정 시각에 도착한다.
+            cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh) / 3.6
+            fastest = c.route_length_m / cap + cap / (2 * train.service.vehicle.braking_mps2)
+            if train.service.stops_wangsimni:
+              fastest += cap / (2 * train.service.vehicle.acceleration_mps2)
+            arrival = max(train.service.arrival, entry + fastest + train.stop_remaining)
         else:
-          # 이미 진입한 열차는 현재 위치·속도에서 남은 운행시간을 추정한다.
-          arrival = world.t + world.remaining_estimate(train)
+          # 이미 진입한 열차는 현재 위치·속도와 자기 속도 정책의 목표속도로 남은 운행시간을 추정한다.
+          # 막혀서 목표속도가 0이어도 추정이 무한대가 되지 않도록 시간표 추종 최저속도를 하한으로 둔다.
+          # 시간표 추종 열차는 최고속도 추정으로도 늦지 않으면 예정 시각에 도착한다고 본다.
+          if world.modes.get(ident, "timetable") == "timetable":
+            arrival = max(train.service.arrival, world.t + world.minimum_time(train))
+          else:
+            speed = max(world.target_speed(train), c.schedule_min_speed_kmh)
+            arrival = world.t + world.remaining_estimate(train, speed)
       # w_i * (출발편차 가중치 * |출발편차| + 도착편차 가중치 * |도착편차|)이다.
       # w_i 기본값은 KTX 3, ITX 2, 경의중앙·수인분당 1이다.
       total += train.service.weight * (c.entry_weight * abs(entry - train.service.departure)
@@ -336,6 +350,9 @@ class Scheduler:
     if not options:
       raise Unsafe("All beam candidates are infeasible: " + "; ".join(self.rejection_examples))
     best = min(options, key=plan_order)
+    # 새 계획이 기존 계획보다 실제로 낫지 않으면 기존 계획을 유지한다.
+    if math.isfinite(incumbent.score) and incumbent.score <= best.score + 1e-6:
+      best = incumbent
     # 실제 진입 지연과 스케줄러가 선택한 추가 대기를 구별할 수 있도록 선택값을 기록한다.
     # base_s=max(이번 탐색 시각, 출발 준비시각)이고 offset_s=선택 허용시각-base_s다.
     # 이미 합류 확정한 열차의 과거 허용시각은 유지되므로 음수 offset도 가능하다.
