@@ -199,6 +199,22 @@ class TrackUseTests(unittest.TestCase):
     g, k, _ = arrivals(False)
     self.assertGreater(k, g)
 
+  def test_loop_wait_lets_later_ktx_pass(self):
+    # 서빙고 대피선 대기(sb_wait_s)가 있으면 기본 정차 30 s 뒤에 오는 KTX도 먼저 보낸다. 대기는 예정 도착에 들어 있다.
+    def run_pair(wait):
+      g = service("G", dep=100, loop=True, loop_wait_s=wait)
+      world = World([g, service("K", "KTX", dep=310)], CONFIG)
+      finish(world)
+      return world
+    world = run_pair(180)
+    g, k = world.trains["G"], world.trains["K"]
+    self.assertLess(k.arrived, g.arrived)
+    self.assertLessEqual(abs(k.arrived - k.service.arrival), 10)
+    self.assertLessEqual(abs(g.arrived - g.service.arrival), 10)
+    self.assertEqual(world.paths["G"].dwells[1], 30 + 180)
+    k = run_pair(0).trains["K"]
+    self.assertGreater(k.arrived - k.service.arrival, 30)
+
   def test_cheongnyangni_platforms_are_independent(self):
     # 4번선에 경의중앙이 서 있어도 KTX는 3번선으로 들어간다. 같은 4번선은 앞 열차가 비울 때까지 기다린다.
     g = service("G", dep=100, terminal_dwell_s=600)
@@ -383,9 +399,10 @@ class InputTests(unittest.TestCase):
       self.assertEqual(world.paths["E"].stops, ())
 
   def test_bad_route_columns_rejected(self):
-    for row in ("G,GYEONGUI,08:00,08:20,YS-XX,,0,", "G,GYEONGUI,08:00,08:20,,ZZ,0,", "G,GYEONGUI,08:00,08:20,,,0,CR-9"):
+    for row in ("G,GYEONGUI,08:00,08:20,YS-XX,,0,,", "G,GYEONGUI,08:00,08:20,,ZZ,0,,", "G,GYEONGUI,08:00,08:20,,,0,CR-9,",
+                "G,GYEONGUI,08:00,08:20,,,0,,60", "G,GYEONGUI,08:00,08:20,,,1,,-5"):
       with tempfile.TemporaryDirectory() as folder:
-        path = self.write(folder, "train_id,train_type,scheduled_departure,scheduled_arrival,origin,stops,sb_loop,platform\n" + row + "\n")
+        path = self.write(folder, "train_id,train_type,scheduled_departure,scheduled_arrival,origin,stops,sb_loop,platform,sb_wait_s\n" + row + "\n")
         with self.assertRaises(ValueError):
           load_timetable(path, VEHICLES, CONFIG)
 
