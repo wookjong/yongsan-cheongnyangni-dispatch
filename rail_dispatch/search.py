@@ -106,7 +106,7 @@ class Scheduler:
     for ident in scope - self.delayed:
       train = world.trains[ident]
       stopping = train.v * train.v / (2 * train.service.vehicle.braking_mps2) + self.config.block_length_m
-      if train.arrived is not None or (train.entered is not None and self.config.route_length_m - train.x <= stopping):
+      if train.arrived is not None or (train.entered is not None and world.remaining_m(train) <= stopping):
         continue
       if self.predicted_delay(world, train) > self.config.delay_trigger_s:
         self.delayed.add(ident)
@@ -127,8 +127,9 @@ class Scheduler:
       return train.arrived - train.service.arrival
     cap = world.recovery_limit(train)
     if train.state == "PENDING":
-      start = max(world.t, train.ready)
-      return start + world.minimum_time(train, cap) + self.config.approach_length_m * (not train.service.stops_wangsimni) / (cap / 3.6) - train.service.arrival
+      # 아직 출현 전이면 출현 위치(출발역 또는 접근 선로 시작)에서 정지 출발한다고 본다.
+      start = max(world.t, train.spawn_at)
+      return start + world.minimum_time(train, cap) - train.service.arrival
     return world.t + world.minimum_time(train, cap) - train.service.arrival
 
   def apply(self, world, plan):
@@ -157,17 +158,12 @@ class Scheduler:
         if train.entered is None:
           # 미진입 열차: 기본 주행시간에 가감속 손실과 남은 외부 정차시간을 더한다.
           # 창 밖의 추가 자원 경합까지 정확히 계산한 값은 아닌 말단 비용 근사다.
-          remaining = c.route_length_m / (c.base_speed_kmh / 3.6)
-          remaining += c.base_speed_kmh / 3.6 / (2 * train.service.vehicle.braking_mps2)
-          if train.service.stops_wangsimni:
-            remaining += c.base_speed_kmh / 3.6 / (2 * train.service.vehicle.acceleration_mps2)
+          # 진입점부터 청량리까지의 추정에는 중간역 정차와 그 가감속 손실이 들어 있다.
+          remaining = world.remaining_estimate(train, c.base_speed_kmh, entry=True)
           arrival = entry + remaining + train.stop_remaining
           if world.modes.get(ident, "timetable") == "timetable":
             # 시간표 추종 열차는 회복 상한 속도로도 늦지 않는 한 예정 시각에 도착한다.
-            cap = world.recovery_limit(train) / 3.6
-            fastest = c.route_length_m / cap + cap / (2 * train.service.vehicle.braking_mps2)
-            if train.service.stops_wangsimni:
-              fastest += cap / (2 * train.service.vehicle.acceleration_mps2)
+            fastest = world.remaining_estimate(train, world.recovery_limit(train), entry=True)
             arrival = max(train.service.arrival, entry + fastest + train.stop_remaining)
         else:
           # 이미 진입한 열차는 현재 위치·속도와 자기 속도 정책의 목표속도로 남은 운행시간을 추정한다.
@@ -245,8 +241,9 @@ class Scheduler:
       return []
     first = remaining[depth]
     # 합류를 이미 확정한 열차(token)를 뒤로 보내 접근 중 급정지를 강요하지 않는다.
-    if world.token is not None and world.token in remaining[depth:]:
-      return [world.token]
+    committed = [i for i in remaining[depth:] if i in world.committed()]
+    if committed:
+      return committed[:1]
     if not self.config.allow_reorder:
       return [first]
     prefix = set(remaining[:depth])
@@ -304,7 +301,7 @@ class Scheduler:
             times = [base + offset for offset in range(0, self.config.departure_window_s + 1, self.config.departure_step_s)]
             times.append(max(base, plan.gates[ident]))
             # 기존 계획도 후보로 보존한다. 이미 합류 확정한 열차의 허용시각은 유지한다.
-            if world.token == ident:
+            if ident in world.committed():
               times = [plan.gates[ident]]
             for gate in sorted(set(times)):
               candidate = plan.copy()
@@ -365,7 +362,7 @@ class Scheduler:
                         "offset_s": best.gates[ident] - base,
                         "previous_gate_s": incumbent.gates[ident],
                         "gate_changed": best.gates[ident] != incumbent.gates[ident],
-                        "merge_committed": world.token == ident})
+                        "merge_committed": ident in world.committed()})
     previous_pending = [i for i in incumbent.order if world.trains[i].entered is None]
     selected_pending = [i for i in best.order if world.trains[i].entered is None]
     # 기본 정책에서 벗어난 판단만 모은다: 시간표 순서 변경, 준비 이후 추가 대기, timetable 외 속도 정책.
