@@ -63,6 +63,7 @@ class Service:
   stops: tuple | None = None  # 중간 정차역 코드
   loop: bool = False  # 서빙고 하행 대피선 사용
   loop_wait_s: float = 0.0  # 대피선에서 정차시간에 더해 기다리는 시간(뒤 열차 통과 대기, 시간표 값)
+  times: tuple = ()  # 역별 시간표 시각 ((역 코드, 초), ...). 정차역은 예정 출발, 통과역은 통과 시각
   platform: str | None = None  # 청량리 도착 승강장(없으면 종류별 배정)
   dwell_s: float | None = None
   terminal_dwell_s: float | None = None
@@ -105,8 +106,10 @@ def load_timetable(path, vehicles, config):
           raise ValueError("Non-finite value")
         if weight <= 0 or delay < 0 or vehicle.length_m <= 0 or not 0 < speed <= min(config.line_speed_kmh, vehicle.max_speed_kmh):
           raise ValueError("Invalid weight, delay, length or pass speed")
-        services.append(Service(ident, kind, departure, arrival, vehicle, weight, speed, delay,
-                                **route_columns(row, track)))
+        route = route_columns(row, track)
+        if any(not departure < at < arrival for _, at in route.get("times", ())):
+          raise ValueError("Station times must lie between departure and arrival")
+        services.append(Service(ident, kind, departure, arrival, vehicle, weight, speed, delay, **route))
         seen.add(ident)
       except (ValueError, TypeError) as exc:
         raise ValueError(f"CSV row {line}: {exc}") from exc
@@ -134,6 +137,11 @@ def route_columns(row, track):
     raise ValueError("Unknown platform")
   if any(c not in track["stations"] for c in values.get("stops", ())):
     raise ValueError("Unknown stop station")
+  if (row.get("times") or "").strip():
+    pairs = [item.split("=") for item in row["times"].split()]
+    if any(len(p) != 2 or p[0] not in track["stations"] for p in pairs):
+      raise ValueError("times must look like IC=07:03:00 OS=07:10:30")
+    values["times"] = tuple((code, seconds(at)) for code, at in pairs)
   return values
 
 

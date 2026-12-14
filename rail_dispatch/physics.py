@@ -12,6 +12,9 @@ from dataclasses import dataclass, field, replace
 from .track import TRACK_FILE, build_route, conflict_map, end_code, load_track, service_defaults, terminal_platform
 
 EPS = 1e-6
+# 제동 곡선 비교 허용오차(m)다. 최대 제동 중에는 x + v^2/2b가 정지점과 같아야 하는데,
+# 용산 기준 10 km 넘는 위치에서는 부동소수점 반올림이 1e-6을 넘을 수 있다.
+BRAKE_TOL = 1e-3
 
 
 class Unsafe(RuntimeError):
@@ -64,16 +67,23 @@ class Path:
   merge: str  # 진입 역(YS, WS). 역마다 합류 토큰이 따로 있다.
   stops: tuple  # 중간 정차 위치
   dwells: tuple  # 중간역별 정차시간(서빙고 대피선 대기 포함)
+  departs: tuple  # 중간역별 예정 출발시각(없으면 -inf). 이보다 일찍 떠나지 않는다.
+  points: tuple  # 시간표 시각점 (위치, 그 위치에 닿을 예정시각). 정차역은 도착, 통과역은 통과 시각
   arrival_x: float  # 청량리 정지(화물은 통과) 위치
   end_x: float  # 경로 끝
   through: bool  # 청량리를 서지 않고 지나가는 열차(화물)
   terminal_s: float  # 청량리 정차 + 회차 시간
   ids: frozenset
 
-  def legs(self, x, next_stop):
-    # x에서 남은 정차 위치까지의 구간 거리 목록이다. 마지막은 청량리까지다.
-    marks = [x, *self.stops[next_stop:], self.arrival_x]
+  def legs(self, x, next_stop, end=None):
+    # x에서 남은 정차 위치까지의 구간 거리 목록이다. 마지막은 end(기본 청량리)까지다.
+    end = self.arrival_x if end is None else end
+    marks = [x, *(s for s in self.stops[next_stop:] if s < end - 1e-6), end]
     return [max(0.0, b - a) for a, b in zip(marks, marks[1:])]
+
+  def dwell_before(self, next_stop, end):
+    # end 앞에 남은 중간역 정차시간의 합이다.
+    return sum(d for s, d in zip(self.stops[next_stop:], self.dwells[next_stop:]) if s < end - 1e-6)
 
 
 def leg_time(d, v0, cap, a, b, brake=True):
@@ -165,10 +175,15 @@ class World:
     loop_wait = {c: s.loop_wait_s for c in t["loops"]} if s.loop else {}
     stops = tuple(route.stops[c] - offset for c in codes)
     dwells = tuple(s.dwell_s + loop_wait.get(c, 0) for c in codes)
+    # 역별 시간표 시각: 정차역은 예정 출발(도착 목표 = 출발 - 정차시간), 통과역은 통과 시각이다.
+    times = dict(s.times)
+    departs = tuple(times.get(c, -math.inf) for c in codes)
+    points = tuple(sorted((route.stops[c] - offset, at - (dwells[codes.index(c)] if c in codes else 0))
+                          for c, at in times.items() if c in route.stops and route.stops[c] > offset))
     end = end_code(t, platform)
     info = t["turnbacks"].get(platform) or t["terminal"]["platforms"][platform]
     terminal = 0 if through else s.terminal_dwell_s + info.get("turn_s", 0)
-    return Path(route, offset, merge, stops, dwells, route.stops[end] - offset,
+    return Path(route, offset, merge, stops, dwells, departs, points, route.stops[end] - offset,
                 route.length_m - offset, through, terminal, frozenset(x.id for x in route.segments))
 
   def start_speed(self, service):
@@ -445,7 +460,7 @@ class World:
     return min(cap, max(c.recovery_speed_kmh, self.planned_speed(train) * 3.6))
 
   def schedule_speed(self, train):
-    """예정 도착시각(여유 schedule_margin_s 포함)을 지키는 가장 낮은 순항속도(km/h)를 구한다.
+    """다음 시간표 시각점(역별 시각이 없으면 청량리 예정 도착, 여유 schedule_margin_s 포함)을 지키는 가장 낮은 순항속도(km/h)를 구한다.
 
     늦어서 예정 시각을 지킬 수 없으면 회복 상한까지만 올린다. 회복 상한은 recovery_speed_kmh와
     그 열차가 시간표대로 달리는 속도 중 큰 값이다(실측: 이 구간에서는 지연을 거의 회복하지 않는다).
@@ -455,9 +470,10 @@ class World:
     recovery = self.recovery_limit(train) / 3.6
     low = min(c.schedule_min_speed_kmh / 3.6, recovery)
     path = self.paths[train.id]
-    legs = path.legs(train.x, train.next_stop)
+    end, due = next(((x, at) for x, at in path.points if x > train.x + 0.02), (path.arrival_x, train.service.arrival))
+    legs = path.legs(train.x, train.next_stop, end)
     n = len(legs) - 1
-    left = train.service.arrival - c.schedule_margin_s - self.t - self.held(train) - sum(path.dwells[train.next_stop:])
+    left = due - c.schedule_margin_s - self.t - self.held(train) - path.dwell_before(train.next_stop, end)
     best = self.cruise_speed(sum(legs), train.v, left, train.service.vehicle.acceleration_mps2,
                              train.service.vehicle.braking_mps2, n)
     return max(low, min(best, recovery)) * 3.6
@@ -518,25 +534,23 @@ class World:
     c = self.config
     a, b = train.service.vehicle.acceleration_mps2, train.service.vehicle.braking_mps2
     margin = min(c.safety_margin_m, max(0, authority - train.x))
-    path = self.paths[train.id]
-    # 다음 정지 위치: 남은 중간역, 청량리(통과 열차 제외) 순서다.
-    if train.next_stop < len(path.stops):
-      station = path.stops[train.next_stop]
-    else:
-      station = path.arrival_x if train.arrived is None and not path.through else math.inf
+    station = self.stop_point(train)
     gate = max(train.ready, self.gates.get(train.id, train.ready))
     gate_closed = train.entered is None and self.t + c.dt_s < gate - EPS
     dt, x0, v0, reaction = c.dt_s, train.x, train.v, c.reaction_s
 
-    def admissible(value):
+    def admissible(value, tol=0.0):
       dx, v = motion(v0, value, dt, a, b)
       x = x0 + dx
       envelope = x + v * reaction + v * v / (2 * b) + margin
       early = gate_closed and x > EPS
-      return envelope <= authority + EPS and x + v * v / (2 * b) <= station + EPS and not early
+      # 정지 위치가 이동권한 안에 있으면 그 정지 위치가 제동 목표다(권한 끝 = 승강장 끝이어도 설 수 있다).
+      covered = envelope <= authority + tol or station <= authority + tol
+      return covered and x + v * v / (2 * b) <= station + tol and not early
 
     # Immediate pruning: even maximum service braking cannot preserve authority.
-    if not admissible(0):
+    # 속도는 허용오차 없이 고르므로, 최대 제동 검사에만 반올림 허용오차를 둔다.
+    if not admissible(0, BRAKE_TOL):
       raise Unsafe(f"t={self.t:.3f}: {train.id} cannot brake before authority/station ({authority:.1f})")
     upper = target / 3.6
     if not admissible(upper):
@@ -627,7 +641,7 @@ class World:
         self.note("ENTRY", train.id, actual_time_s=train.entered)
       if train.next_stop < len(path.stops) and x >= path.stops[train.next_stop] - 0.02 and v < 0.05:
         train.x, train.v = path.stops[train.next_stop], 0.0
-        train.stop_until = self.t + c.dt_s + path.dwells[train.next_stop]
+        train.stop_until = max(self.t + c.dt_s + path.dwells[train.next_stop], path.departs[train.next_stop])
         train.next_stop += 1
         self.note("STOP", train.id, position_m=train.x)
       if train.arrived is None and x >= path.arrival_x - 0.02 and (path.through or v < 0.05):
@@ -647,6 +661,13 @@ class World:
     self.resources()
     self.audit_count += len(active)
 
+  def stop_point(self, train):
+    # 다음 정지 위치: 남은 중간역, 청량리(통과 열차 제외) 순서다.
+    path = self.paths[train.id]
+    if train.next_stop < len(path.stops):
+      return path.stops[train.next_stop]
+    return path.arrival_x if train.arrived is None and not path.through else math.inf
+
   def validate_motion(self, train, x, v):
     c = self.config
     spec = train.service.vehicle
@@ -659,7 +680,13 @@ class World:
     for key in self.span(train, train.x + EPS, x - EPS):
       if self.reserved.get(key) != train.id:
         raise Unsafe(f"t={self.t:.3f}: unreserved block entry {train.id}/{key}")
-    if x + v * v / (2 * spec.braking_mps2) + v * c.reaction_s > train.authority + EPS:
+    # 정지 위치가 이동권한 안이면 그 위치에 서는지만 본다(proposed_motion과 같은 기준).
+    station = self.stop_point(train)
+    if station <= train.authority + BRAKE_TOL:
+      reach, limit = x + v * v / (2 * spec.braking_mps2), station
+    else:
+      reach, limit = x + v * v / (2 * spec.braking_mps2) + v * c.reaction_s, train.authority
+    if reach > limit + BRAKE_TOL:
       raise Unsafe(f"t={self.t:.3f}: braking envelope {train.id}")
 
   def done(self):

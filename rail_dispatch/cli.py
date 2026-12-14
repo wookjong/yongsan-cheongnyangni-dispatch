@@ -1,6 +1,7 @@
 import argparse
 import csv
 import json
+import math
 import random
 import time
 from dataclasses import replace
@@ -53,7 +54,8 @@ def run(services, config, incidents, output, policy="beam", display="auto", spee
   except (Unsafe, KeyboardInterrupt) as exc:
     json_write(Path(output) / "failure.json", {"time_s": world.t, "error": str(exc),
                "trains": {i: {"position_m": t.x, "speed_kmh": t.v * 3.6, "state": t.state,
-                               "authority_m": t.authority} for i, t in world.trains.items()}})
+                               "authority_m": t.authority if math.isfinite(t.authority) else None}
+                                for i, t in world.trains.items()}})
     raise
   finally:
     recorder.close()
