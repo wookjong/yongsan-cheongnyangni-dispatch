@@ -144,7 +144,7 @@ class World:
     self.entry_sequence = []
     self.step_count = 0
     self.audit_count = 0
-    self.settled = False  # resources() 뒤로 위치·상태가 바뀌지 않았다
+    self.settled = False  # resources() 뒤로 위치·상태가 바뀌지 않았는지 여부
 
   def resolve(self, service):
     # 비어 있는 출발 선로·접근 선로·정차역·정차시간을 track.json의 종류별 기본값으로 채운다.
@@ -469,7 +469,7 @@ class World:
     return min(cap, c.base_speed_kmh + (cap - c.base_speed_kmh) * min(1.0, delay / c.recovery_full_delay_s))
 
   def target_speed(self, train):
-    # 정책마다 필요한 값만 계산한다(시간표 추종 속도·회복 속도는 그 정책일 때만).
+    # 속도 정책별 목표속도(km/h)다. 시간표 추종 속도와 회복 속도는 그 정책일 때만 계산한다.
     c = self.config
     cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)
     mode = self.modes.get(train.id, "timetable")
@@ -492,7 +492,7 @@ class World:
       gap = max(0, train.authority - train.x - c.safety_margin_m)
       target = min(self.recovery_speed(train, cap), max(10, gap / max(release_s, 1) * 3.6), max(10, leader.v * 3.6))
     else:
-      # timetable, 앞 열차가 없는 follow
+      # 시간표 추종 정책이거나, follow인데 앞 열차가 없으면 시간표 추종 속도를 쓴다.
       target = self.schedule_speed(train)
     if train.entered is None:
       gate = max(train.ready, self.gates.get(train.id, train.ready))

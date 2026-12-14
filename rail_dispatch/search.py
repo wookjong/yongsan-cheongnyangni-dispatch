@@ -6,7 +6,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from .physics import Unsafe, front_order
 
-POOL = None  # 병렬 평가용 프로세스 묶음(처음 쓸 때 만들고 실행이 끝날 때까지 다시 쓴다)
+POOL = None  # 병렬 평가용 프로세스 묶음(처음 쓸 때 만들고 계속 다시 쓴다)
 
 
 def predict_task(args):
@@ -247,8 +247,7 @@ class Scheduler:
     if self.config.workers > 1 and len(todo) > 1:
       global POOL
       POOL = POOL or ProcessPoolExecutor(self.config.workers)
-      # scope는 이 프로세스의 순회 순서대로 목록으로 넘긴다. 다른 프로세스는 문자열 해시가 달라
-      # 집합 순서가 바뀌고, 그러면 cost()의 합 순서(부동소수점 끝자리)가 달라질 수 있다.
+      # scope는 목록으로 넘긴다. 다른 프로세스에서는 집합 순서가 달라져 cost()의 합이 끝자리에서 달라질 수 있다.
       tasks = [(self.config, world, plan, list(scope)) for plan in todo]
       results = dict(zip((plan.key() for plan in todo), POOL.map(predict_task, tasks)))
     for key, plan in unique.items():
