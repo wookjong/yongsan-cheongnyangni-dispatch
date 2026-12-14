@@ -24,8 +24,11 @@ class Config:
   route_length_m: float = 2400.0 #왕십리 - 청량리 2400m
   block_length_m: float = 200.0 #폐색구간 200m
   approach_length_m: float = 800.0 #왕십리 이전 더미 구간 800m (미정차 열차 속도 조정을 위해)
-  base_speed_kmh: float = 80.0 #기본 주행속도
+  base_speed_kmh: float = 45.0 #기준 속도 (통과 열차 접근속도, 미진입 열차 도착 추정, recover 하한)
   line_speed_kmh: float = 90.0 #최고 주행속도 (지연 발생시)
+  #기본 속도 정책은 시간표 추종이다. 예정 도착보다 이 시간만큼 앞을 목표로 남은 구간 속도를 매 단계 다시 계산한다.
+  schedule_margin_s: float = 0.0
+  schedule_min_speed_kmh: float = 20.0 #시간표보다 앞설 때도 이 속도 아래로는 늦추지 않는다
   #정지거리 = 반응시간*주행속도 + 열차 정지거리 + 추가 안전거리
   reaction_s: float = 1.0 #반응시간
   safety_margin_m: float = 10.0 #추가 안전거리
@@ -65,7 +68,7 @@ class Config:
       if getattr(self, name) <= 0:
         raise ValueError(f"{name} must be positive")
     for name in ("reaction_s", "safety_margin_m",
-                 "departure_window_s", "reorder_window_s", "min_update_s",
+                 "departure_window_s", "reorder_window_s", "min_update_s", "schedule_margin_s",
                  "entry_weight", "arrival_weight", "exit_dwell_s",
                  "unfinished_wait_weight"):
       if getattr(self, name) < 0:
@@ -77,6 +80,8 @@ class Config:
       raise ValueError("dt_s must be <= 1; min_update_s <= max_update_s")
     if not 0 < self.exit_speed_kmh <= self.line_speed_kmh:
       raise ValueError("Invalid exit_speed_kmh")
+    if not 0 < self.schedule_min_speed_kmh <= self.line_speed_kmh:
+      raise ValueError("Invalid schedule_min_speed_kmh")
     if not self.base_speed_kmh <= self.line_speed_kmh <= 90:
       raise ValueError("Require base_speed_kmh <= line_speed_kmh <= 90")
     for distance in (self.route_length_m, self.approach_length_m):

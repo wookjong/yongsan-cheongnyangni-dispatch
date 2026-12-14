@@ -80,7 +80,8 @@ class World:
     self.start = self.t
     self.order = [s.id for s in services]
     self.gates = {s.id: self.trains[s.id].ready for s in services}
-    self.modes = {s.id: "base" for s in services}
+    # 기본 속도 정책은 시간표 추종이다. 지연이 없으면 예정 시각에 맞춰 달리고, 늦으면 최고속도까지 올린다.
+    self.modes = {s.id: "timetable" for s in services}
     self.token = None
     self.occupied = {}
     self.reserved = {}
@@ -264,6 +265,29 @@ class World:
     braking_loss = speed / (2 * b)
     return cruise + acceleration_loss + braking_loss + train.stop_remaining
 
+  def schedule_speed(self, train):
+    """예정 도착시각(여유 schedule_margin_s 포함)을 지키는 가장 낮은 순항속도(km/h)를 구한다.
+
+    남은 시간 안에 도착할 수 없으면(지연) 최고속도를 반환하므로 지연 회복이 자동으로 이뤄진다.
+    시간표보다 앞서 있으면 schedule_min_speed_kmh 아래로는 늦추지 않는다.
+    """
+    c = self.config
+    cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)
+    left = train.service.arrival - c.schedule_margin_s - self.t
+    low = min(c.schedule_min_speed_kmh, cap)
+    if self.remaining_estimate(train, low) <= left:
+      return low
+    if self.remaining_estimate(train, cap) > left:
+      return cap
+    high = cap
+    for _ in range(12):
+      middle = (low + high) / 2
+      if self.remaining_estimate(train, middle) <= left:
+        high = middle
+      else:
+        low = middle
+    return high
+
   def target_speed(self, train):
     c = self.config
     delay = max(0.0, self.t + self.remaining_estimate(train) - train.service.arrival)
@@ -271,14 +295,12 @@ class World:
       delay = max(delay, train.entered - train.service.departure)
     cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)
     recovery = min(cap, c.base_speed_kmh + (cap - c.base_speed_kmh) * min(1.0, delay / c.recovery_full_delay_s))
-    mode = self.modes.get(train.id, "base")
-    target = c.base_speed_kmh
-    if mode == "recover":
+    mode = self.modes.get(train.id, "timetable")
+    target = self.schedule_speed(train)
+    if mode == "base":
+      target = c.base_speed_kmh
+    elif mode == "recover":
       target = recovery
-    elif mode == "timetable":
-      left = train.service.arrival - self.t
-      needed = 3.6 * max(0, c.route_length_m - train.x) / max(left - 15, 1)
-      target = min(recovery, max(20, needed))
     elif mode == "follow":
       leaders = [t for t in self.active() if t.id != train.id and t.x > train.x and
                  (t.x >= 0 and train.x >= 0 or t.service.lane == train.service.lane)]

@@ -168,6 +168,23 @@ class PhysicsTests(unittest.TestCase):
     self.assertEqual(world.triggered, {0})
     self.assertGreater(world.trains["A"].arrived, prediction.trains["A"].arrived + 60)
 
+  def test_timetable_policy_keeps_schedule_without_delay(self):
+    world = World([service()], Config())
+    finish(world)
+    train = world.trains["A"]
+    self.assertLessEqual(abs(train.arrived - train.service.arrival), 10)
+    self.assertLess(max(t.target_kmh for t in world.trains.values()), 80)
+
+  def test_timetable_policy_recovers_only_when_late(self):
+    on_time = World([service()], Config())
+    late = World([service(delay=60)], Config())
+    finish(on_time)
+    finish(late)
+    run_on_time = on_time.trains["A"].arrived - on_time.trains["A"].entered
+    run_late = late.trains["A"].arrived - late.trains["A"].entered
+    self.assertLess(run_late, run_on_time - 20)
+    self.assertGreater(late.trains["A"].arrived, late.trains["A"].service.arrival)
+
   def test_departure_delay_no_early_entry(self):
     world = World([service(delay=120)], Config())
     finish(world)
