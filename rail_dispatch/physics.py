@@ -454,32 +454,40 @@ class World:
                              train.service.vehicle.braking_mps2, n)
     return max(low, min(best, recovery)) * 3.6
 
-  def target_speed(self, train):
+  def recovery_speed(self, train, cap):
+    # recover·follow 정책의 상한(km/h)이다. 지연에 비례해 기준 속도에서 cap까지 올린다.
     c = self.config
     delay = max(0.0, self.t + self.remaining_estimate(train) - train.service.arrival)
     if train.entered is not None:
       delay = max(delay, train.entered - train.service.departure)
+    return min(cap, c.base_speed_kmh + (cap - c.base_speed_kmh) * min(1.0, delay / c.recovery_full_delay_s))
+
+  def target_speed(self, train):
+    # 정책마다 필요한 값만 계산한다(시간표 추종 속도·회복 속도는 그 정책일 때만).
+    c = self.config
     cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)
-    recovery = min(cap, c.base_speed_kmh + (cap - c.base_speed_kmh) * min(1.0, delay / c.recovery_full_delay_s))
     mode = self.modes.get(train.id, "timetable")
-    target = self.schedule_speed(train)
-    if mode == "base":
-      target = c.base_speed_kmh
-    elif mode == "recover":
-      target = recovery
-    elif mode == "follow":
+    leaders = []
+    if mode == "follow":
       # 앞 열차는 이 열차 경로 위에 앞머리가 있는 가장 가까운 열차다.
       ahead = self.paths[train.id].ids
       leaders = [t for t in self.active() if t.id != train.id and position(t) > position(train) and
                  self.span(t, t.x - EPS, t.x - EPS)[0] in ahead]
-      if leaders:
-        leader = min(leaders, key=position)
-        # Estimate clearance of the leader's rear block from current speed.
-        route, rear = self.paths[leader.id].route, leader.tail + self.paths[leader.id].offset
-        boundary = route.starts[route.index(rear) + 1]
-        release_s = (boundary - rear) / max(leader.v, 1)
-        gap = max(0, train.authority - train.x - c.safety_margin_m)
-        target = min(recovery, max(10, gap / max(release_s, 1) * 3.6), max(10, leader.v * 3.6))
+    if mode == "base":
+      target = c.base_speed_kmh
+    elif mode == "recover":
+      target = self.recovery_speed(train, cap)
+    elif leaders:
+      leader = min(leaders, key=position)
+      # Estimate clearance of the leader's rear block from current speed.
+      route, rear = self.paths[leader.id].route, leader.tail + self.paths[leader.id].offset
+      boundary = route.starts[route.index(rear) + 1]
+      release_s = (boundary - rear) / max(leader.v, 1)
+      gap = max(0, train.authority - train.x - c.safety_margin_m)
+      target = min(self.recovery_speed(train, cap), max(10, gap / max(release_s, 1) * 3.6), max(10, leader.v * 3.6))
+    else:
+      # timetable, 앞 열차가 없는 follow
+      target = self.schedule_speed(train)
     if train.entered is None:
       gate = max(train.ready, self.gates.get(train.id, train.ready))
       if gate > self.t and train.x < -EPS:
