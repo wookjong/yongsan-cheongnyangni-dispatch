@@ -29,6 +29,9 @@ class Config:
   #기본 속도 정책은 시간표 추종이다. 예정 도착보다 이 시간만큼 앞을 목표로 남은 구간 속도를 매 단계 다시 계산한다.
   schedule_margin_s: float = 0.0
   schedule_min_speed_kmh: float = 20.0 #시간표보다 앞설 때도 이 속도 아래로는 늦추지 않는다
+  #늦은 열차의 기본 회복 상한: max(이 값, 그 열차의 시간표 순항속도). 12/07-12/11 실측에서 45가 가장 잘 맞았다(MAE 34.5 s).
+  #더 빠른 회복(최대 line_speed_kmh)은 Beam이 recover 정책으로만 고른다.
+  recovery_speed_kmh: float = 45.0
   #정지거리 = 반응시간*주행속도 + 열차 정지거리 + 추가 안전거리
   reaction_s: float = 1.0 #반응시간
   safety_margin_m: float = 10.0 #추가 안전거리
@@ -81,6 +84,8 @@ class Config:
       raise ValueError("dt_s must be <= 1; min_update_s <= max_update_s")
     if not 0 < self.exit_speed_kmh <= self.line_speed_kmh:
       raise ValueError("Invalid exit_speed_kmh")
+    if not 0 < self.recovery_speed_kmh <= self.line_speed_kmh:
+      raise ValueError("Invalid recovery_speed_kmh")
     if not 0 < self.schedule_min_speed_kmh <= self.line_speed_kmh:
       raise ValueError("Invalid schedule_min_speed_kmh")
     if not self.base_speed_kmh <= self.line_speed_kmh <= 90:

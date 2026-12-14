@@ -101,7 +101,7 @@ class Scheduler:
       if abs(world.t - expected_time) < self.config.dt_s / 2:
         if abs(world.trains[ident].x - expected_x) > self.config.block_length_m / 2:
           reasons.add("PREDICTION_DEVIATION")
-    # 최고속도로도 예정 도착보다 delay_trigger_s 넘게 늦을 열차가 새로 생기면 재계획한다.
+    # 기본 정책의 회복 상한 속도로도 예정 도착보다 delay_trigger_s 넘게 늦을 열차가 새로 생기면 재계획한다.
     # 청량리 정차 제동에 들어간 열차(남은 거리 <= 제동거리 + 폐색 1개)는 바꿀 판단이 없고 추정도 부정확해 제외한다.
     for ident in scope - self.delayed:
       train = world.trains[ident]
@@ -122,14 +122,14 @@ class Scheduler:
     return []
 
   def predicted_delay(self, world, train):
-    # 지금 바로 최고속도로 달린다고 해도 남는 예정 도착 지연이다(음수면 시간표를 지킬 수 있다).
+    # 기본 정책의 회복 상한 속도로 달려도 남는 예정 도착 지연이다(음수면 시간표를 지킬 수 있다).
     if train.arrived is not None:
       return train.arrived - train.service.arrival
-    cap = min(self.config.line_speed_kmh, train.service.vehicle.max_speed_kmh)
+    cap = world.recovery_limit(train)
     if train.state == "PENDING":
       start = max(world.t, train.ready)
-      return start + world.minimum_time(train) + self.config.approach_length_m * (not train.service.stops_wangsimni) / (cap / 3.6) - train.service.arrival
-    return world.t + world.minimum_time(train) - train.service.arrival
+      return start + world.minimum_time(train, cap) + self.config.approach_length_m * (not train.service.stops_wangsimni) / (cap / 3.6) - train.service.arrival
+    return world.t + world.minimum_time(train, cap) - train.service.arrival
 
   def apply(self, world, plan):
     # 실제 World에 적용하면 운행 계획이 바뀌고, 복제 World에 적용하면 후보 평가가 된다.
@@ -163,8 +163,8 @@ class Scheduler:
             remaining += c.base_speed_kmh / 3.6 / (2 * train.service.vehicle.acceleration_mps2)
           arrival = entry + remaining + train.stop_remaining
           if world.modes.get(ident, "timetable") == "timetable":
-            # 시간표 추종 열차는 최고속도로도 늦지 않는 한 예정 시각에 도착한다.
-            cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh) / 3.6
+            # 시간표 추종 열차는 회복 상한 속도로도 늦지 않는 한 예정 시각에 도착한다.
+            cap = world.recovery_limit(train) / 3.6
             fastest = c.route_length_m / cap + cap / (2 * train.service.vehicle.braking_mps2)
             if train.service.stops_wangsimni:
               fastest += cap / (2 * train.service.vehicle.acceleration_mps2)
@@ -172,9 +172,9 @@ class Scheduler:
         else:
           # 이미 진입한 열차는 현재 위치·속도와 자기 속도 정책의 목표속도로 남은 운행시간을 추정한다.
           # 막혀서 목표속도가 0이어도 추정이 무한대가 되지 않도록 시간표 추종 최저속도를 하한으로 둔다.
-          # 시간표 추종 열차는 최고속도 추정으로도 늦지 않으면 예정 시각에 도착한다고 본다.
+          # 시간표 추종 열차는 회복 상한 속도로도 늦지 않으면 예정 시각에 도착한다고 본다.
           if world.modes.get(ident, "timetable") == "timetable":
-            arrival = max(train.service.arrival, world.t + world.minimum_time(train))
+            arrival = max(train.service.arrival, world.t + world.minimum_time(train, world.recovery_limit(train)))
           else:
             speed = max(world.target_speed(train), c.schedule_min_speed_kmh)
             arrival = world.t + world.remaining_estimate(train, speed)

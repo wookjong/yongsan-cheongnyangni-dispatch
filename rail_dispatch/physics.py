@@ -80,6 +80,7 @@ class World:
     self.start = self.t
     self.order = [s.id for s in services]
     self.gates = {s.id: self.trains[s.id].ready for s in services}
+    self.planned = {}
     # 기본 속도 정책은 시간표 추종이다. 지연이 없으면 예정 시각에 맞춰 달리고, 늦으면 최고속도까지 올린다.
     self.modes = {s.id: "timetable" for s in services}
     self.token = None
@@ -103,6 +104,7 @@ class World:
     result.order = list(self.order)
     result.gates = dict(self.gates)
     result.modes = dict(self.modes)
+    result.planned = self.planned
     result.occupied = dict(self.occupied)
     result.reserved = dict(self.reserved)
     result.triggered = set(self.triggered)
@@ -285,19 +287,12 @@ class World:
     cruise = max(0, d - accel_d - brake_d) / peak
     return accel + cruise + peak / b + train.stop_remaining
 
-  def schedule_speed(self, train):
-    """예정 도착시각(여유 schedule_margin_s 포함)을 지키는 가장 낮은 순항속도(km/h)를 구한다.
+  @staticmethod
+  def cruise_speed(d, v0, left, a, b):
+    """거리 d를 left초 안에 달리는 가장 낮은 순항속도(m/s)다. 불가능하면 inf를 반환한다.
 
-    남은 시간 안에 도착할 수 없으면(지연) 최고속도를 반환하므로 지연 회복이 자동으로 이뤄진다.
-    시간표보다 앞서 있으면 schedule_min_speed_kmh 아래로는 늦추지 않는다.
     remaining_estimate(v) <= left 를 v에 대한 이차부등식으로 풀어 반복 계산 없이 구한다.
     """
-    c = self.config
-    cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh) / 3.6
-    low = min(c.schedule_min_speed_kmh / 3.6, cap)
-    left = train.service.arrival - c.schedule_margin_s - self.t - train.stop_remaining
-    d = max(0, c.route_length_m - train.x)
-    v0, a, b = train.v, train.service.vehicle.acceleration_mps2, train.service.vehicle.braking_mps2
     best = math.inf
     # 가속이 필요한 속도(v >= v0): d/v + (v-v0)^2/(2av) + v/(2b) <= left
     # 감속만 필요한 속도(v < v0): d/v + v/(2b) <= left
@@ -312,9 +307,37 @@ class World:
       candidate = max(root, lo)
       if candidate <= min(high_root, hi) and candidate > 0:
         best = min(best, candidate)
-    if best > cap:
-      return cap * 3.6
-    return max(low, best) * 3.6
+    return best
+
+  def planned_speed(self, train):
+    # 시간표대로(왕십리 예정 출발 -> 청량리 예정 도착) 달릴 때의 순항속도(m/s)다. 열차마다 한 번 계산한다.
+    if train.id not in self.planned:
+      c, s = self.config, train.service
+      v0 = 0.0 if s.stops_wangsimni else s.pass_speed_kmh / 3.6
+      self.planned[train.id] = self.cruise_speed(c.route_length_m, v0, s.arrival - s.departure,
+                                                 s.vehicle.acceleration_mps2, s.vehicle.braking_mps2)
+    return self.planned[train.id]
+
+  def recovery_limit(self, train):
+    # 기본 정책(timetable)에서 늦은 열차가 낼 수 있는 최고 순항속도(km/h)다.
+    c = self.config
+    cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)
+    return min(cap, max(c.recovery_speed_kmh, self.planned_speed(train) * 3.6))
+
+  def schedule_speed(self, train):
+    """예정 도착시각(여유 schedule_margin_s 포함)을 지키는 가장 낮은 순항속도(km/h)를 구한다.
+
+    늦어서 예정 시각을 지킬 수 없으면 회복 상한까지만 올린다. 회복 상한은 recovery_speed_kmh와
+    그 열차가 시간표대로 달리는 속도 중 큰 값이다(실측: 이 구간에서는 지연을 거의 회복하지 않는다).
+    시간표보다 앞서 있으면 schedule_min_speed_kmh 아래로는 늦추지 않는다.
+    """
+    c = self.config
+    recovery = self.recovery_limit(train) / 3.6
+    low = min(c.schedule_min_speed_kmh / 3.6, recovery)
+    left = train.service.arrival - c.schedule_margin_s - self.t - train.stop_remaining
+    d = max(0, c.route_length_m - train.x)
+    best = self.cruise_speed(d, train.v, left, train.service.vehicle.acceleration_mps2, train.service.vehicle.braking_mps2)
+    return max(low, min(best, recovery)) * 3.6
 
   def target_speed(self, train):
     c = self.config

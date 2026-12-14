@@ -175,15 +175,17 @@ class PhysicsTests(unittest.TestCase):
     self.assertLessEqual(abs(train.arrived - train.service.arrival), 10)
     self.assertLess(max(t.target_kmh for t in world.trains.values()), 80)
 
-  def test_timetable_policy_recovers_only_when_late(self):
-    on_time = World([service()], Config())
-    late = World([service(delay=60)], Config())
-    finish(on_time)
-    finish(late)
-    run_on_time = on_time.trains["A"].arrived - on_time.trains["A"].entered
-    run_late = late.trains["A"].arrived - late.trains["A"].entered
-    self.assertLess(run_late, run_on_time - 20)
-    self.assertGreater(late.trains["A"].arrived, late.trains["A"].service.arrival)
+  def test_timetable_policy_recovery_limit(self):
+    def running_time(config, delay):
+      world = World([service(delay=delay)], config)
+      finish(world)
+      return world.trains["A"].arrived - world.trains["A"].entered
+    on_time = running_time(Config(), 0)
+    # 기본 회복 상한(max(45 km/h, 시간표 순항속도))에서는 늦어도 시간표보다 빨리 달려 따라잡지 않는다.
+    self.assertLessEqual(abs(running_time(Config(), 60) - on_time), 5)
+    # 회복 상한을 올리면 늦은 열차만 빨리 달린다.
+    self.assertLess(running_time(Config(recovery_speed_kmh=90), 60), on_time - 20)
+    self.assertLessEqual(abs(running_time(Config(recovery_speed_kmh=90), 0) - on_time), 1)
 
   def test_departure_delay_no_early_entry(self):
     world = World([service(delay=120)], Config())
