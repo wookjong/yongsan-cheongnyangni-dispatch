@@ -159,7 +159,7 @@ def parser():
   result.add_argument("--speed", type=float, default=0, help="simulation seconds / real second; 0=fastest")
   result.add_argument("--seed", type=int, default=42)
   result.add_argument("--count", type=int, default=3)
-  result.add_argument("--workers", type=int, default=None, help="Beam 후보를 동시에 평가할 프로세스 수(기본: 설정값 1)")
+  result.add_argument("--workers", type=int, default=None, help="Beam 후보를 동시에 평가할 프로세스 수(기본: 설정값 4)")
   result.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5], help="random-compare에서 반복할 seed 목록")
   return result
 

@@ -34,7 +34,7 @@ python simulate.py compare --timetable examples/timetable.csv --scenario example
 
 전체 비교는 네 번의 시뮬레이션을 실행하므로 단일 실행보다 오래 걸린다. 우선 짧은 시간대의 CSV로 파라미터를 조정하는 방식이 적절하다.
 
-Beam 후보 평가를 여러 프로세스로 나누는 명령이다. 후보 평가 결과와 기록 순서는 직렬 실행과 같고 실행시간만 줄어든다. 기본값은 설정의 `workers`(1, 직렬)다.
+Beam 후보 평가를 여러 프로세스로 나누는 명령이다. 후보 평가 결과와 기록 순서는 직렬 실행과 같고 실행시간만 줄어든다. 기본값은 설정의 `workers`(4)이고, `--workers 1`이면 직렬로 실행한다.
 
 ```powershell
 python simulate.py run --policy beam --workers 4 --display quiet --out runs/beam_w4

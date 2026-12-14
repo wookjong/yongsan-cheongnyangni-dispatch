@@ -39,7 +39,7 @@ class Config:
   dt_s: float = 1.0
   lookahead_s: float = 300.0 #Look-ahead 관찰 시간
   beam_width: int = 3
-  workers: int = 1 #Beam 후보를 동시에 평가할 프로세스 수(1이면 직렬, 결과는 같다)
+  workers: int = 4 #Beam 후보를 동시에 평가할 프로세스 수(1이면 직렬, 결과는 같다)
   departure_step_s: int = 5
   departure_window_s: int = 20
   reorder_window_s: float = 120.0
