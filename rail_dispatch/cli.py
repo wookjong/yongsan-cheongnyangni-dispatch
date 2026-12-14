@@ -93,9 +93,62 @@ def comparison(services, config, incidents, output, display="quiet"):
   return report
 
 
+def random_events(services, config, seed, count):
+  # 무작위 지연 시나리오: count개 열차를 골라 출발 지연·운행 중 정차·서행 중 하나를 넣는다.
+  # 같은 seed는 같은 시나리오를 만든다.
+  if not 1 <= count <= len(services):
+    raise ValueError("count must be between 1 and timetable size")
+  rng = random.Random(seed)
+  events = []
+  for service in rng.sample(services, count):
+    kind = rng.choice(["departure", "stop", "slow"])
+    event = {"train_id": service.id, "kind": kind, "duration_s": rng.choice([60, 120, 180, 300])}
+    if kind != "departure":
+      event["at_position_m"] = round(rng.uniform(0.15, 0.6) * config.route_length_m)
+    if kind == "slow":
+      event["speed_kmh"] = 30
+    events.append(event)
+  return events
+
+
+def random_comparison(services, config, seeds, count, output, display="quiet"):
+  # 무작위 지연 테스트 케이스: seed마다 시나리오를 만들어 FCFS·Beam 비교를 반복하고 표로 모은다.
+  root = Path(output)
+  rows = []
+  for seed in seeds:
+    folder = root / f"seed_{seed}"
+    folder.mkdir(parents=True, exist_ok=True)
+    json_write(folder / "scenario.json", random_events(services, config, seed, count))
+    incidents = load_incidents(folder / "scenario.json", services, config)
+    print(f"SEED {seed}", flush=True)
+    report = comparison(services, config, incidents, folder, display)
+    fcfs, beam = report["fcfs_disrupted"], report["beam_disrupted"]
+    rows.append({"seed": seed, "events": count,
+                 "fcfs_weighted_time_deviation": fcfs["weighted_time_deviation"],
+                 "beam_weighted_time_deviation": beam["weighted_time_deviation"],
+                 "fcfs_arrival_lateness_s": fcfs["total_arrival_lateness_s"],
+                 "beam_arrival_lateness_s": beam["total_arrival_lateness_s"],
+                 "beam_improvement_over_fcfs_percent": report["beam_improvement_over_fcfs_percent"],
+                 "beam_deviations": sum(beam["deviations"].values())})
+  with (root / "random_comparison.csv").open("w", encoding="utf-8-sig", newline="") as stream:
+    writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+  gains = [r["beam_improvement_over_fcfs_percent"] for r in rows if r["beam_improvement_over_fcfs_percent"] is not None]
+  result = {"seeds": list(seeds), "events_per_seed": count,
+            "fcfs_weighted_time_deviation_mean": sum(r["fcfs_weighted_time_deviation"] for r in rows) / len(rows),
+            "beam_weighted_time_deviation_mean": sum(r["beam_weighted_time_deviation"] for r in rows) / len(rows),
+            "beam_improvement_percent_mean": sum(gains) / len(gains) if gains else None,
+            "beam_improvement_percent_min": min(gains) if gains else None,
+            "beam_improvement_percent_max": max(gains) if gains else None,
+            "beam_worse_than_fcfs_seeds": [r["seed"] for r in rows if r["beam_weighted_time_deviation"] > r["fcfs_weighted_time_deviation"] + 1e-6]}
+  json_write(root / "random_comparison.json", result)
+  return result
+
+
 def parser():
   result = argparse.ArgumentParser(description="왕십리-청량리 이벤트 기반 Beam Search 배차 시뮬레이터")
-  result.add_argument("command", choices=("run", "compare", "random-scenario"), nargs="?", default="run")
+  result.add_argument("command", choices=("run", "compare", "random-scenario", "random-compare"), nargs="?", default="run")
   result.add_argument("--timetable", default="examples/timetable.csv")
   result.add_argument("--config", default=None)
   result.add_argument("--scenario", default=None)
@@ -105,6 +158,7 @@ def parser():
   result.add_argument("--speed", type=float, default=0, help="simulation seconds / real second; 0=fastest")
   result.add_argument("--seed", type=int, default=42)
   result.add_argument("--count", type=int, default=3)
+  result.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5], help="random-compare에서 반복할 seed 목록")
   return result
 
 
@@ -117,21 +171,13 @@ def main():
       raise ValueError("speed must be finite and nonnegative")
     incidents = load_incidents(args.scenario, services, config)
     if args.command == "random-scenario":
-      if not 1 <= args.count <= len(services):
-        raise ValueError("count must be between 1 and timetable size")
-      rng = random.Random(args.seed)
-      events = []
-      for service in rng.sample(services, args.count):
-        kind = rng.choice(["departure", "stop", "slow"])
-        event = {"train_id": service.id, "kind": kind, "duration_s": rng.choice([60, 120, 180, 300])}
-        if kind != "departure":
-          event["at_position_m"] = round(rng.uniform(0.15, 0.6) * config.route_length_m)
-        if kind == "slow":
-          event["speed_kmh"] = 30
-        events.append(event)
+      events = random_events(services, config, args.seed, args.count)
       Path(args.out).mkdir(parents=True, exist_ok=True)
       json_write(Path(args.out) / "scenario.json", events)
       print(f"Scenario: {Path(args.out) / 'scenario.json'}; seed={args.seed}")
+    elif args.command == "random-compare":
+      result = random_comparison(services, config, args.seeds, args.count, args.out, args.display)
+      print(json.dumps(result, ensure_ascii=False, indent=2))
     elif args.command == "compare":
       result = comparison(services, config, incidents, args.out, args.display)
       print(json.dumps(result, ensure_ascii=False, indent=2))

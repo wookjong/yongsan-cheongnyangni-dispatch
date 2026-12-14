@@ -11,7 +11,7 @@ from rail_dispatch.config import Config, VEHICLES, load_config
 from rail_dispatch.io import Service, seconds, load_timetable, load_incidents
 from rail_dispatch.physics import World, Unsafe, motion, stop_distance
 from rail_dispatch.search import Scheduler, Plan
-from rail_dispatch.cli import run
+from rail_dispatch.cli import run, random_events, random_comparison
 
 
 def service(ident="A", kind="GYEONGUI", dep=100, lane="main", stop=True, delay=0):
@@ -283,6 +283,22 @@ class SearchTests(unittest.TestCase):
       self.assertNotIn("A", scheduler.delayed)
       for item in scheduler.deviations:
         self.assertIn(item["kind"], ("order", "hold", "speed"))
+
+  def test_random_events_reproducible(self):
+    services = [service("A"), service("B", dep=200), service("C", dep=300)]
+    first = random_events(services, Config(), 7, 2)
+    self.assertEqual(first, random_events(services, Config(), 7, 2))
+    self.assertEqual(len({e["train_id"] for e in first}), 2)
+
+  def test_random_comparison_table(self):
+    config = Config(lookahead_s=70, beam_width=2, departure_window_s=5, min_update_s=15, max_update_s=30)
+    services = [service("A"), service("S", "SUIN", 120, "suin")]
+    with tempfile.TemporaryDirectory() as folder:
+      result = random_comparison(services, config, [1, 2], 1, folder)
+      self.assertEqual(result["seeds"], [1, 2])
+      with (Path(folder) / "random_comparison.csv").open(encoding="utf-8-sig") as stream:
+        self.assertEqual(len(list(csv.DictReader(stream))), 2)
+      self.assertTrue((Path(folder) / "seed_2" / "scenario.json").exists())
 
 
 if __name__ == "__main__":

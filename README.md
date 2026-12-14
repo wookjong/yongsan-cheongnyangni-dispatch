@@ -206,6 +206,14 @@ python simulate.py random-scenario --seed 42 --count 3 --out runs/random42
 python simulate.py run --scenario runs/random42/scenario.json --out runs/random42/result --display live
 ```
 
+무작위 지연을 테스트 케이스로 반복하는 명령이다. seed마다 시나리오를 만들고 FCFS·Beam 비교(`compare`)를 한 번씩 돌린다.
+
+```powershell
+python simulate.py random-compare --timetable test_timetable.csv --seeds 1 2 3 4 5 --count 3 --display quiet --out runs/random_cases
+```
+
+`seed_<n>/`에 시나리오와 비교 결과가 남는다. `random_comparison.csv`는 seed별 FCFS·Beam 목적함수, 총 도착 지연, Beam 개선율, Beam이 기본 정책에서 벗어난 판단 수다. `random_comparison.json`은 평균·최소·최대 개선율과 Beam이 FCFS보다 나빴던 seed를 요약한다. seed 하나에 실행 4번이 들어가므로 짧은 시간표로 먼저 돌린다.
+
 ## 출력과 코드 위치
 
 | 파일 | 내용 |
