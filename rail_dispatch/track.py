@@ -25,8 +25,10 @@ class Route:
   segments: list
   stops: dict  # 역 코드 -> 경로 시작에서 정지 위치까지 거리(m)
   starts: list = field(init=False)  # Segment별 시작 위치, 마지막 값은 경로 끝
+  ids: list = field(init=False)  # Segment id 목록(구간 조회 때 잘라 쓴다)
 
   def __post_init__(self):
+    self.ids = [segment.id for segment in self.segments]
     self.starts = [0.0]
     for segment in self.segments:
       self.starts.append(self.starts[-1] + segment.length_m)

@@ -213,7 +213,7 @@ class World:
     # 열차 경로에서 x 구간 [lo, hi]에 걸친 Segment id 목록이다.
     path = self.paths[train.id]
     route = path.route
-    return [route.segments[i].id for i in range(route.index(lo + path.offset), route.index(hi + path.offset) + 1)]
+    return route.ids[route.index(lo + path.offset):route.index(hi + path.offset) + 1]
 
   def body(self, train, x=None):
     if x is None:
