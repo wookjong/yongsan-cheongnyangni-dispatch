@@ -5,8 +5,9 @@
 역 위치는 승강장 끝(열차 앞머리 정지 위치)이다. 갈라지는 역(용산·서빙고·왕십리·청량리)에서는
 역 앞에 승강장·분기 구간을, 역 뒤에 합류 구간을 두고 그만큼 이웃 폐색 구간을 줄인다.
 """
+import bisect
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 TRACK_FILE = Path(__file__).resolve().parent.parent / "track.json"
@@ -23,19 +24,23 @@ class Segment:
 class Route:
   segments: list
   stops: dict  # 역 코드 -> 경로 시작에서 정지 위치까지 거리(m)
+  starts: list = field(init=False)  # Segment별 시작 위치, 마지막 값은 경로 끝
+
+  def __post_init__(self):
+    self.starts = [0.0]
+    for segment in self.segments:
+      self.starts.append(self.starts[-1] + segment.length_m)
 
   @property
   def length_m(self):
-    return sum(s.length_m for s in self.segments)
+    return self.starts[-1]
+
+  def index(self, x):
+    # 위치 x(m)를 포함하는 Segment 번호다. 경로 밖은 처음·마지막 Segment로 붙인다.
+    return min(max(bisect.bisect_right(self.starts, x) - 1, 0), len(self.segments) - 1)
 
   def segment_at(self, x):
-    # 위치 x(m)를 포함하는 Segment다. 경로 끝은 마지막 Segment에 포함한다.
-    end = 0.0
-    for segment in self.segments:
-      end += segment.length_m
-      if x < end:
-        return segment
-    return self.segments[-1]
+    return self.segments[self.index(x)]
 
 
 def load_track(path=TRACK_FILE):
@@ -60,6 +65,11 @@ def terminal_platform(track, kind):
   raise ValueError(f"No Cheongnyangni platform for {kind}")
 
 
+def service_defaults(track, kind):
+  # 종류별 출발 선로·접근 선로·중간 정차역·정차시간 기본값이다.
+  return dict(track["services"][kind])
+
+
 def station_zone(track, code, kind, origin, approach, loop, platform):
   # 역 앞(before)과 뒤(after)에 놓이는 선로 Segment다. 일반 역은 본선 폐색 위의 한 점이다.
   P, J = track["platform_length_m"], track["junction_length_m"]
@@ -69,7 +79,7 @@ def station_zone(track, code, kind, origin, approach, loop, platform):
       length = track["approaches"][approach]["length_m"]
       if length is None:
         raise ValueError(f"Approach length unknown: {approach}")
-      before.insert(0, Segment(approach, length, "approach"))
+      before[:0] = blocks(approach, "A", length, track["block_length_m"], "approach")
     return before, [Segment(track["origins"][origin]["junction"], J, "junction")]
   if code in track["loops"]:
     sb = track["loops"][code]
@@ -77,7 +87,7 @@ def station_zone(track, code, kind, origin, approach, loop, platform):
     return [Segment(sb["entry"], J, "junction"), Segment(side, P, "platform")], [Segment(sb["exit"], J, "junction")]
   if code in track["merges"]:
     ws = track["merges"][code]
-    branch = kind == "SUIN"
+    branch = origin == ws["branch"]
     return ([Segment(ws["branch"] if branch else ws["main"], P, "platform")],
             [Segment(ws["branch_junction"] if branch else ws["main_junction"], J, "junction")])
   if code == track["terminal"]["station"]:
@@ -88,15 +98,16 @@ def station_zone(track, code, kind, origin, approach, loop, platform):
 
 
 def build_route(track, kind, origin="YS-GJ-DN", approach=None, loop=False, platform=None):
-  """열차 종류의 용산(수인분당은 왕십리)->청량리 경로를 만든다.
+  """열차 종류의 용산(수인분당 승강장에서 출발하면 왕십리)->청량리 경로를 만든다.
 
-  origin: 용산 출발 선로(YS-GJ-DN, YS-TERM, YS-KTX), approach: 그 앞 외부 접근 선로(seoul 등),
+  origin: 출발 선로(YS-GJ-DN, YS-TERM, YS-KTX, WS-BD-3), approach: 그 앞 외부 접근 선로(seoul 등),
   loop: 서빙고 대피선 사용 여부, platform: 청량리 승강장(없으면 종류별 기본 배정).
   """
   platform = platform or terminal_platform(track, kind)
   codes = list(track["stations"])
-  if kind == "SUIN":
-    codes = codes[codes.index(next(iter(track["merges"]))):]
+  for code, merge in track["merges"].items():
+    if origin == merge["branch"]:
+      codes = codes[codes.index(code):]
   zones = {c: station_zone(track, c, kind, origin, approach, loop, platform) for c in codes}
   km = {c: track["stations"][c][1] * 1000 for c in codes}
   segments, stops, x = [], {}, 0.0
@@ -117,8 +128,8 @@ def build_route(track, kind, origin="YS-GJ-DN", approach=None, loop=False, platf
   return Route(segments, stops)
 
 
-def blocks(a, b, length, size):
+def blocks(a, b, length, size, kind="block"):
   # 역 사이 본선을 size(m) 폐색으로 나누고 남는 길이는 마지막 폐색에 둔다(v4.6 방식).
   count, rest = int(length // size), length % size
   sizes = [size] * count + ([rest] if rest > 1e-6 else [])
-  return [Segment(f"{a}>{b}:B{i + 1:02d}", s, "block") for i, s in enumerate(sizes)]
+  return [Segment(f"{a}>{b}:B{i + 1:02d}", s, kind) for i, s in enumerate(sizes)]

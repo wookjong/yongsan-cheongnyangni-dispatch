@@ -11,7 +11,7 @@
   },
 
   "approaches": {
-    "seoul": {"length_m": 3200, "to": "YS-KTX", "note": "서울역->용산 영업거리 근사. 실제 통과 경로 길이와 다를 수 있고 KTX 전용 선로로 보지 않는다."},
+    "seoul": {"length_m": 3200, "start_kmh": 0, "to": "YS-KTX", "note": "서울역->용산 영업거리 근사. 실제 통과 경로 길이와 다를 수 있고 KTX 전용 선로로 보지 않는다."},
     "susaek": {"length_m": null, "to": "YS-KTX", "note": "화물 수색 방면. 거리 미확인"},
     "noryangjin": {"length_m": null, "to": "YS-KTX", "note": "화물 노량진 방면. 거리 미확인"}
   },
@@ -37,9 +37,18 @@
     "platforms": {
       "CR-3": {"junction": "J_CR:DN>3", "kinds": ["KTX", "FREIGHT"]},
       "CR-4": {"junction": "J_CR:DN>4", "kinds": ["GYEONGUI", "ITX"]},
-      "CR-BD": {"junction": "J_CR:XO", "kinds": ["SUIN"], "terminates": true}
+      "CR-BD": {"junction": "J_CR:XO", "kinds": ["SUIN"], "turn_s": 180}
     },
     "through": {"FREIGHT": "CR-3"}
+  },
+
+  "services": {
+    "note": "종류별 기본값(v4.6 services). 시간표 CSV의 origin, approach, stops 열이 있으면 그 값을 쓴다. dwell_s는 중간역, terminal_dwell_s는 청량리 정차시간",
+    "GYEONGUI": {"origin": "YS-GJ-DN", "stops": ["IC", "SB", "HN", "OS", "EB", "WS"], "dwell_s": 30, "terminal_dwell_s": 30},
+    "ITX": {"origin": "YS-TERM", "stops": ["OS", "WS"], "dwell_s": 60, "terminal_dwell_s": 60},
+    "KTX": {"origin": "YS-KTX", "approach": "seoul", "stops": [], "dwell_s": 0, "terminal_dwell_s": 120},
+    "SUIN": {"origin": "WS-BD-3", "stops": [], "dwell_s": 30, "terminal_dwell_s": 30},
+    "FREIGHT": {"origin": "YS-KTX", "approach": "susaek", "stops": [], "dwell_s": 0, "terminal_dwell_s": 0}
   },
 
   "conflicts": [
