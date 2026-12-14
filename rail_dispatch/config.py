@@ -16,14 +16,15 @@ VEHICLES = {
   "SUIN": Vehicle(120.0, 110.0, 3.0 / 3.6, 3.5 / 3.6),
   "KTX": Vehicle(150.5, 260.0, 2.0 / 3.6, 2.7 / 3.6),
   "ITX": Vehicle(162.0, 180.0, 2.0 / 3.6, 3.0 / 3.6),
+  "FREIGHT": Vehicle(400.0, 70.0, 1.0 / 3.6, 1.5 / 3.6),  # v4.6 placeholder
 }
 
 
 @dataclass(frozen=True)
 class Config:
-  route_length_m: float = 2400.0 #왕십리 - 청량리 2400m
-  block_length_m: float = 200.0 #폐색구간 200m
-  approach_length_m: float = 800.0 #왕십리 이전 더미 구간 800m (미정차 열차 속도 조정을 위해)
+  route_length_m: float = 12700.0 #용산 - 청량리 12.7 km (평가 구간, 장애 위치 범위). 실제 선로는 track.json
+  block_length_m: float = 200.0 #폐색구간 200m (Look-ahead 거리 여유에만 쓴다. 폐색 자체는 track.json)
+  track_file: str = "" #선로 모델 파일, 비우면 저장소의 track.json
   base_speed_kmh: float = 45.0 #기준 속도 (통과 열차 접근속도, 미진입 열차 도착 추정, recover 하한)
   line_speed_kmh: float = 90.0 #최고 주행속도 (지연 발생시)
   #기본 속도 정책은 시간표 추종이다. 예정 도착보다 이 시간만큼 앞을 목표로 남은 구간 속도를 매 단계 다시 계산한다.
@@ -49,8 +50,6 @@ class Config:
   entry_weight: float = 1.0
   arrival_weight: float = 1.0
   unfinished_wait_weight: float = 0.01
-  exit_dwell_s: float = 30.0
-  exit_speed_kmh: float = 40.0
   max_simulation_s: float = 172800.0
   snapshot_s: float = 5.0
   #열차별 지연 가중치
@@ -63,7 +62,7 @@ class Config:
       value = getattr(self, f.name)
       if isinstance(value, (int, float)) and not math.isfinite(value):
         raise ValueError(f"Non-finite configuration: {f.name}")
-    positive = ("route_length_m", "block_length_m", "approach_length_m",
+    positive = ("route_length_m", "block_length_m",
                 "dt_s", "lookahead_s", "beam_width", "departure_step_s",
                 "base_speed_kmh", "line_speed_kmh", "max_update_s",
                 "recovery_full_delay_s", "max_simulation_s", "snapshot_s",
@@ -73,7 +72,7 @@ class Config:
         raise ValueError(f"{name} must be positive")
     for name in ("reaction_s", "safety_margin_m",
                  "departure_window_s", "reorder_window_s", "min_update_s", "schedule_margin_s", "delay_trigger_s",
-                 "entry_weight", "arrival_weight", "exit_dwell_s",
+                 "entry_weight", "arrival_weight",
                  "unfinished_wait_weight"):
       if getattr(self, name) < 0:
         raise ValueError(f"{name} must be nonnegative")
@@ -82,17 +81,12 @@ class Config:
         raise ValueError(f"{name} must be an integer")
     if self.dt_s > 1 or self.min_update_s > self.max_update_s:
       raise ValueError("dt_s must be <= 1; min_update_s <= max_update_s")
-    if not 0 < self.exit_speed_kmh <= self.line_speed_kmh:
-      raise ValueError("Invalid exit_speed_kmh")
     if not 0 < self.recovery_speed_kmh <= self.line_speed_kmh:
       raise ValueError("Invalid recovery_speed_kmh")
     if not 0 < self.schedule_min_speed_kmh <= self.line_speed_kmh:
       raise ValueError("Invalid schedule_min_speed_kmh")
     if not self.base_speed_kmh <= self.line_speed_kmh <= 90:
       raise ValueError("Require base_speed_kmh <= line_speed_kmh <= 90")
-    for distance in (self.route_length_m, self.approach_length_m):
-      if abs(distance / self.block_length_m - round(distance / self.block_length_m)) > 1e-8:
-        raise ValueError("Route and approach lengths must be multiples of block length")
 
 
 def load_config(path=None):

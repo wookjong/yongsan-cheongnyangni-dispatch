@@ -30,21 +30,13 @@ class Terminal:
       return
     if self.mode == "live":
       print("\033[2J\033[H", end="")
-    c = world.config
     counts = {}
     for train in world.trains.values():
       counts[train.state] = counts.get(train.state, 0) + 1
-    print(f"WANGSIMNI > CHEONGNYANGNI | {clock(world.t)} | {scheduler.policy.upper()}")
+    print(f"YONGSAN > CHEONGNYANGNI | {clock(world.t)} | {scheduler.policy.upper()}")
     print(f"state={counts} | searches={scheduler.search_count} | rollouts={scheduler.evaluations} | rejected={scheduler.rejected}")
-    print("BLOCK  " + " ".join(f"{i + 1:>5}" for i in range(int(c.route_length_m / c.block_length_m))))
-    cells = []
-    for block in range(int(c.route_length_m / c.block_length_m)):
-      key = ("ROUTE", block)
-      owner = world.occupied.get(key)
-      if owner is None:
-        owner = ":" + world.reserved[key] if key in world.reserved else "."
-      cells.append(f"{owner[:5]:>5}")
-    print("OWNER  " + " ".join(cells))
+    # 점유 중인 선로만 보여준다(전체 폐색은 60개가 넘는다).
+    print("OCCUPIED " + " ".join(f"{key}={owner}" for key, owner in sorted(world.occupied.items())))
     print("TRAIN        TYPE      STATE       POS(m)  SPEED  TARGET   PLAN      ENTRY     ARRIVAL   AUTH(m)")
     visible = world.active()
     pending = [world.trains[i] for i in world.unfinished() if world.trains[i].state == "PENDING"][:4]

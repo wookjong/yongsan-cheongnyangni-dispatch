@@ -1,11 +1,15 @@
 """Independent movement, fixed blocks, braking envelopes and safety checks.
 
-Positions denote the front of a train; x=0 is Wangsimni, x=L Cheongnyangni.
-Negative blocks are keyed by approach lane. Nonnegative blocks are shared.
+Positions denote the front of a train along its own route (track.py). x=0 is the stop where
+the train enters the shared line (용산, or 왕십리 for 수인분당); x<0 is its origin platform or
+external approach. Blocks are route segments keyed by id: equal ids are shared track and
+ids listed in track.json conflicts cannot be held by two trains at once.
 """
 import copy
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+
+from .track import TRACK_FILE, build_route, conflict_map, load_track, service_defaults, terminal_platform
 
 EPS = 1e-6
 
@@ -35,6 +39,9 @@ class Train:
   blocking_train: str | None = None
   unblocked_s: float = 0.0
   target_kmh: float = 80.0
+  base: float = 0.0  # x=0의 용산 기준 위치(m)
+  next_stop: int = 0  # 아직 서지 않은 첫 중간 정차역 번호
+  stop_until: float = -math.inf  # 중간역 정차가 끝나는 시각
 
   @property
   def id(self):
@@ -46,7 +53,40 @@ class Train:
 
 
 def front_order(train):
-  return -train.x, train.service.departure, train.id
+  return -(train.x + train.base), train.service.departure, train.id
+
+
+@dataclass(frozen=True)
+class Path:
+  """열차 한 대의 경로와 그 위의 주요 위치(x 기준)다."""
+  route: object
+  offset: float  # 경로 시작 -> 진입점(x=0) 거리
+  merge: str  # 진입 역(YS, WS). 역마다 합류 토큰이 따로 있다.
+  stops: tuple  # 중간 정차 위치
+  arrival_x: float  # 청량리 정지(화물은 통과) 위치
+  end_x: float  # 경로 끝
+  through: bool  # 청량리를 서지 않고 지나가는 열차(화물)
+  dwell_s: float
+  terminal_s: float  # 청량리 정차 + 회차 시간
+  ids: frozenset
+
+  def legs(self, x, next_stop):
+    # x에서 남은 정차 위치까지의 구간 거리 목록이다. 마지막은 청량리까지다.
+    marks = [x, *self.stops[next_stop:], self.arrival_x]
+    return [max(0.0, b - a) for a, b in zip(marks, marks[1:])]
+
+
+def leg_time(d, v0, cap, a, b, brake=True):
+  """거리 d를 cap까지 가속 -> 순항 -> (brake면) 정지 제동으로 가장 빨리 달리는 시간이다."""
+  if d <= 0:
+    return 0.0
+  if brake and v0 * v0 / (2 * b) >= d:
+    return 2 * d / v0
+  peak = math.sqrt((2 * a * b * d + b * v0 * v0) / (a + b)) if brake else math.sqrt(v0 * v0 + 2 * a * d)
+  peak = max(v0, min(cap, peak))
+  accel_d = (peak * peak - v0 * v0) / (2 * a)
+  brake_d = peak * peak / (2 * b) if brake else 0.0
+  return (peak - v0) / a + max(0.0, d - accel_d - brake_d) / peak + (peak / b if brake else 0.0)
 
 
 def motion(v, target, dt, acceleration, braking):
@@ -65,8 +105,12 @@ def stop_distance(v, braking, reaction, margin):
 
 
 class World:
-  def __init__(self, services, config, incidents=()):
+  def __init__(self, services, config, incidents=(), track=None):
     self.config = config
+    self.track = track or load_track(config.track_file or TRACK_FILE)
+    self.conflicts = conflict_map(self.track)
+    services = [self.resolve(s) for s in services]
+    self.paths = {s.id: self.make_path(s) for s in services}
     extra = {}
     for item in incidents:
       if item["kind"] == "departure":
@@ -74,8 +118,13 @@ class World:
     self.trains = {}
     for service in services:
       ready = service.departure + service.departure_delay_s + extra.get(service.id, 0)
-      lead = 0 if service.stops_wangsimni else config.approach_length_m / (service.pass_speed_kmh / 3.6)
-      self.trains[service.id] = Train(service, ready, ready - lead)
+      path, v = self.paths[service.id], service.vehicle
+      # 접근 선로가 있는 열차는 그 시작에서 출현해 통과 속도로 진입점까지 오는 시간만큼 먼저 나온다.
+      lead = leg_time(path.offset, self.start_speed(service) / 3.6, service.pass_speed_kmh / 3.6,
+                      v.acceleration_mps2, v.braking_mps2, False) if service.approach else 0
+      x = -path.offset if service.approach else 0.0
+      self.trains[service.id] = Train(service, ready, ready - lead, x=x,
+                                      base=self.track["stations"][path.merge][1] * 1000)
     self.t = min(t.spawn_at for t in self.trains.values())
     self.start = self.t
     self.order = [s.id for s in services]
@@ -83,7 +132,7 @@ class World:
     self.planned = {}
     # 기본 속도 정책은 시간표 추종이다. 지연이 없으면 예정 시각에 맞춰 달리고, 늦으면 최고속도까지 올린다.
     self.modes = {s.id: "timetable" for s in services}
-    self.token = None
+    self.tokens = {}  # 진입 역 -> 합류를 확정한 열차
     self.occupied = {}
     self.reserved = {}
     self.events = []
@@ -93,6 +142,31 @@ class World:
     self.entry_sequence = []
     self.step_count = 0
     self.audit_count = 0
+
+  def resolve(self, service):
+    # 비어 있는 출발 선로·접근 선로·정차역·정차시간을 track.json의 종류별 기본값으로 채운다.
+    values = {k: v for k, v in service_defaults(self.track, service.kind).items()
+              if getattr(service, k, None) is None}
+    if "stops" in values:
+      values["stops"] = tuple(values["stops"])
+    return replace(service, **values)
+
+  def make_path(self, s):
+    t = self.track
+    route = build_route(t, s.kind, s.origin, s.approach, s.loop, s.platform)
+    merge = next((c for c, m in t["merges"].items() if s.origin == m["branch"]), next(iter(t["stations"])))
+    platform = s.platform or terminal_platform(t, s.kind)
+    through = s.kind in t["terminal"]["through"]
+    offset = route.stops[merge]
+    stops = tuple(route.stops[c] - offset for c in s.stops if c in route.stops and route.stops[c] > offset)
+    terminal = 0 if through else s.terminal_dwell_s + t["terminal"]["platforms"][platform].get("turn_s", 0)
+    return Path(route, offset, merge, stops, route.stops[t["terminal"]["station"]] - offset,
+                route.length_m - offset, through, s.dwell_s, terminal, frozenset(x.id for x in route.segments))
+
+  def start_speed(self, service):
+    # 접근 선로 시작 속도(km/h)다. 서울역처럼 정해져 있으면 그 값, 없으면 열차의 통과 속도다.
+    start = self.track["approaches"][service.approach].get("start_kmh") if service.approach else None
+    return service.pass_speed_kmh if start is None else start
 
   def clone(self):
     result = copy.copy(self)
@@ -108,6 +182,7 @@ class World:
     result.occupied = dict(self.occupied)
     result.reserved = dict(self.reserved)
     result.triggered = set(self.triggered)
+    result.tokens = dict(self.tokens)
     result.entry_sequence = list(self.entry_sequence)
     result.events = []
     result.prediction = True
@@ -121,19 +196,34 @@ class World:
   def active(self):
     return sorted((t for t in self.trains.values() if t.state not in ("PENDING", "DONE")), key=front_order)
 
-  def unfinished(self):
-    return [ident for ident in self.order if self.trains[ident].entered is None]
+  def unfinished(self, merge=None):
+    return [ident for ident in self.order if self.trains[ident].entered is None and
+            merge in (None, self.paths[ident].merge)]
 
-  def key(self, train, block):
-    return (train.service.lane if block < 0 else "ROUTE", block)
+  def committed(self):
+    return set(self.tokens.values())
+
+  def remaining_m(self, train):
+    return self.paths[train.id].arrival_x - train.x
+
+  def span(self, train, lo, hi):
+    # 열차 경로에서 x 구간 [lo, hi]에 걸친 Segment id 목록이다.
+    path = self.paths[train.id]
+    route = path.route
+    return [route.segments[i].id for i in range(route.index(lo + path.offset), route.index(hi + path.offset) + 1)]
 
   def body(self, train, x=None):
     if x is None:
       x = train.x
-    size = self.config.block_length_m
-    lo = math.floor((x - train.service.vehicle.length_m + EPS) / size)
-    hi = math.floor((x - EPS) / size)
-    return {self.key(train, k) for k in range(lo, hi + 1)}
+    return set(self.span(train, x - train.service.vehicle.length_m + EPS, x - EPS))
+
+  def owner(self, key, ident):
+    # key 또는 그와 진로가 충돌하는 Segment를 점유·예약한 다른 열차다.
+    for table in (self.occupied, self.reserved):
+      for k in (key, *self.conflicts.get(key, ())):
+        if table.get(k, ident) != ident:
+          return table[k]
+    return None
 
   def resources(self):
     occupancy = {}
@@ -142,6 +232,10 @@ class World:
         if key in occupancy and occupancy[key] != train.id:
           raise Unsafe(f"t={self.t:.3f}: block collision {key}: {train.id}/{occupancy[key]}")
         occupancy[key] = train.id
+    for key, owner in occupancy.items():
+      for other in self.conflicts.get(key, ()):
+        if occupancy.get(other, owner) != owner:
+          raise Unsafe(f"t={self.t:.3f}: route conflict {key}/{other}: {owner}/{occupancy[other]}")
     for key, owner in self.occupied.items():
       if occupancy.get(key) != owner:
         if self.reserved.get(key) == owner:
@@ -152,10 +246,7 @@ class World:
                      if self.trains[owner].state != "DONE"}
 
   def free_for(self, key, ident):
-    for table in (self.occupied, self.reserved):
-      if key in table and table[key] != ident:
-        return False
-    return True
+    return self.owner(key, ident) is None
 
   def spawn(self):
     for ident in self.order:
@@ -166,20 +257,18 @@ class World:
       previous = self.order[:self.order.index(ident)]
       if any(self.trains[p].service.lane == train.service.lane and self.trains[p].state == "PENDING" for p in previous):
         continue
-      x = 0.0 if train.service.stops_wangsimni else -self.config.approach_length_m
-      v = 0.0 if train.service.stops_wangsimni else train.service.pass_speed_kmh / 3.6
+      stopped = not train.service.approach
+      v = 0.0 if stopped else self.start_speed(train.service) / 3.6
       # A stopped service may materialize at its platform only after preceding
       # services on that lane have entered the shared line.
-      if train.service.stops_wangsimni and any(self.trains[p].service.lane == train.service.lane and self.trains[p].entered is None for p in previous):
+      if stopped and any(self.trains[p].service.lane == train.service.lane and self.trains[p].entered is None for p in previous):
         continue
       b = train.service.vehicle.braking_mps2
-      reach = x + stop_distance(v, b, self.config.reaction_s, self.config.safety_margin_m)
-      last = math.floor(reach / self.config.block_length_m)
-      first = math.floor((x - train.service.vehicle.length_m) / self.config.block_length_m)
-      keys = [self.key(train, k) for k in range(first, last + 1)]
+      reach = train.x + stop_distance(v, b, self.config.reaction_s, self.config.safety_margin_m)
+      keys = self.span(train, train.x - train.service.vehicle.length_m, reach)
       if any(not self.free_for(k, ident) for k in keys):
         continue
-      train.x, train.v, train.state = x, v, "APPROACH"
+      train.v, train.state = v, "APPROACH"
       self.note("APPROACH", ident)
       self.resources()
 
@@ -209,95 +298,114 @@ class World:
     self.inject()
 
   def claim_merge(self):
-    if self.token is not None:
-      return
-    pending = self.unfinished()
-    if not pending:
-      return
-    train = self.trains[pending[0]]
-    if train.state != "APPROACH":
-      return
-    travel = max(0, -train.x) / max(train.v, 1.0)
-    gate = max(train.ready, self.gates.get(train.id, train.ready))
-    if gate > self.t + travel + self.config.dt_s:
-      return
-    # Reserve enough shared track before committing a moving approach train.
-    b = train.service.vehicle.braking_mps2
-    reach = max(1.0, stop_distance(train.v, b, self.config.reaction_s, self.config.safety_margin_m))
-    count = math.ceil(reach / self.config.block_length_m)
-    if all(self.free_for(("ROUTE", k), train.id) for k in range(count)):
-      self.token = train.id
-      self.note("MERGE_COMMIT", train.id)
+    # 진입 역(용산, 왕십리 수인분당)마다 계획 순서의 다음 열차 하나만 합류를 확정한다.
+    for merge in sorted({p.merge for p in self.paths.values()} - set(self.tokens)):
+      pending = self.unfinished(merge)
+      if not pending:
+        continue
+      train = self.trains[pending[0]]
+      if train.state != "APPROACH":
+        continue
+      travel = max(0, -train.x) / max(train.v, 1.0)
+      gate = max(train.ready, self.gates.get(train.id, train.ready))
+      if gate > self.t + travel + self.config.dt_s:
+        continue
+      # Reserve enough shared track before committing a moving approach train.
+      b = train.service.vehicle.braking_mps2
+      reach = max(1.0, stop_distance(train.v, b, self.config.reaction_s, self.config.safety_margin_m))
+      # 접근 선로가 긴 열차(서울역 KTX)는 진입점 앞에서 제동을 시작해야 할 거리에 와서야 확정한다.
+      # 멀리서 미리 확정하면 접근하는 몇 분 동안 같은 역의 다른 열차가 진입하지 못한다.
+      if -train.x > reach + self.config.block_length_m:
+        continue
+      if all(self.free_for(k, train.id) for k in self.span(train, EPS, reach)):
+        self.tokens[merge] = train.id
+        self.note("MERGE_COMMIT", train.id)
 
   def authority_for(self, train):
     c = self.config
-    size = c.block_length_m
+    path = self.paths[train.id]
+    route, front = path.route, train.x + path.offset
     top = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh) / 3.6
-    horizon = stop_distance(top, train.service.vehicle.braking_mps2, c.reaction_s + c.dt_s, c.safety_margin_m) + size
-    first = math.floor((train.x + EPS) / size)
-    last = math.ceil((train.x + horizon) / size)
-    endpoint = first * size
+    horizon = stop_distance(top, train.service.vehicle.braking_mps2, c.reaction_s + c.dt_s, c.safety_margin_m) + c.block_length_m
     train.blocking_train = None
-    for block in range(first, last):
-      if block >= 0 and train.entered is None and self.token != train.id:
-        pending = self.unfinished()
-        if pending and pending[0] != train.id:
-          train.blocking_train = pending[0]
-        else:
-          train.blocking_train = self.occupied.get(("ROUTE", block)) or self.reserved.get(("ROUTE", block))
-          if train.blocking_train == train.id:
-            train.blocking_train = None
+    # 정차 중(중간역 정차, 장애 정차)인 열차는 앞 진로를 미리 잡지 않는다. 출발 직전 단계에 다시 예약한다.
+    # 잡아 두면 서빙고 대피선 열차가 분기기를 막아 본선 열차가 앞지르지 못한다.
+    if train.v < EPS and (self.t + c.dt_s < train.stop_until - EPS or train.stop_remaining > c.dt_s):
+      train.authority = train.x
+      return train.authority
+    first = route.index(front + EPS)
+    endpoint = route.starts[first]
+    for i in range(first, len(route.segments)):
+      if route.starts[i] >= front + horizon:
         break
-      key = self.key(train, block)
+      key = route.segments[i].id
+      # 진입점 너머(공용 본선)는 합류를 확정한 열차만 예약한다.
+      if route.starts[i] >= path.offset - EPS and train.entered is None and self.tokens.get(path.merge) != train.id:
+        pending = self.unfinished(path.merge)
+        train.blocking_train = pending[0] if pending and pending[0] != train.id else self.owner(key, train.id)
+        break
       if not self.free_for(key, train.id):
-        train.blocking_train = self.occupied.get(key) or self.reserved.get(key)
+        train.blocking_train = self.owner(key, train.id)
         break
       self.reserved[key] = train.id
-      endpoint = (block + 1) * size
-    train.authority = endpoint
-    return endpoint
+      endpoint = route.starts[i + 1]
+    else:
+      # 경로 끝(청량리 승강장 끝, 화물은 출구 구간 끝)까지 비었으면 더 막는 것이 없다.
+      # 정차 열차는 proposed_motion의 정지 위치 제약으로 승강장 끝에 선다.
+      endpoint = math.inf
+    train.authority = endpoint - path.offset
+    return train.authority
 
-  def remaining_estimate(self, train, speed_kmh=None):
-    c = self.config
+  def entry_speed(self, train):
+    # 진입점(x=0)을 지나는 계획 속도(m/s)다. 출발역에 서 있다 출발하면 0이다.
+    return train.service.pass_speed_kmh / 3.6 if train.service.approach else 0.0
+
+  def held(self, train):
+    # 남은 외부 정차시간과 지금 서 있는 중간역의 남은 정차시간이다.
+    return train.stop_remaining + max(0.0, train.stop_until - self.t)
+
+  def remaining_estimate(self, train, speed_kmh=None, entry=False):
+    # speed_kmh로 순항할 때 청량리까지 남은 시간 추정이다. 중간역마다 가감속 손실과 정차시간을 더한다.
+    # entry면 진입점에서 출발한다고 보고 처음부터 계산한다.
+    c, path = self.config, self.paths[train.id]
     speed = (speed_kmh or c.base_speed_kmh) / 3.6
-    distance = max(0, c.route_length_m - train.x)
+    x, v, nxt, held = (0.0, self.entry_speed(train), 0, 0.0) if entry else (train.x, train.v, train.next_stop, self.held(train))
+    legs = path.legs(x, nxt)
+    n = len(legs) - 1
     a, b = train.service.vehicle.acceleration_mps2, train.service.vehicle.braking_mps2
-    cruise = distance / speed
-    acceleration_loss = max(0, speed - train.v) ** 2 / (2 * a * speed)
-    braking_loss = speed / (2 * b)
-    return cruise + acceleration_loss + braking_loss + train.stop_remaining
+    cruise = sum(legs) / speed
+    acceleration_loss = max(0, speed - v) ** 2 / (2 * a * speed) + n * speed / (2 * a)
+    braking_loss = (n + (not path.through)) * speed / (2 * b)
+    return cruise + acceleration_loss + braking_loss + n * path.dwell_s + held
 
   def minimum_time(self, train, speed_kmh=None):
-    """최고속도(또는 speed_kmh)까지 가속 -> 순항 -> 청량리 정지 제동으로 남은 구간을 가장 빨리 달리는 시간이다.
+    """최고속도(또는 speed_kmh)까지 가속 -> 순항 -> 정지 제동을 남은 정차역마다 반복해 가장 빨리 달리는 시간이다.
 
-    짧은 거리에서는 최고속도에 닿기 전에 제동하는 삼각형 속도 곡선을 쓴다. 남은 외부 정차시간을 더한다.
+    짧은 거리에서는 최고속도에 닿기 전에 제동하는 삼각형 속도 곡선을 쓴다. 중간역 정차와 남은 외부 정차시간을 더한다.
     """
-    c = self.config
+    c, path = self.config, self.paths[train.id]
     cap = (speed_kmh or min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)) / 3.6
-    d = max(0, c.route_length_m - train.x)
-    v0, a, b = train.v, train.service.vehicle.acceleration_mps2, train.service.vehicle.braking_mps2
-    if v0 * v0 / (2 * b) >= d:
-      return (2 * d / v0 if v0 > 0 else 0.0) + train.stop_remaining
-    peak = min(cap, math.sqrt((2 * a * b * d + b * v0 * v0) / (a + b)))
-    if peak < v0:
-      peak = v0
-    accel = max(0, peak - v0) / a
-    accel_d = max(0, peak * peak - v0 * v0) / (2 * a)
-    brake_d = peak * peak / (2 * b)
-    cruise = max(0, d - accel_d - brake_d) / peak
-    return accel + cruise + peak / b + train.stop_remaining
+    a, b = train.service.vehicle.acceleration_mps2, train.service.vehicle.braking_mps2
+    legs = path.legs(train.x, train.next_stop)
+    total, v0 = self.held(train) + (len(legs) - 1) * path.dwell_s, train.v
+    for i, d in enumerate(legs):
+      total += leg_time(d, v0, cap, a, b, brake=not (path.through and i == len(legs) - 1))
+      v0 = 0.0
+    return total
 
   @staticmethod
-  def cruise_speed(d, v0, left, a, b):
+  def cruise_speed(d, v0, left, a, b, n=0):
     """거리 d를 left초 안에 달리는 가장 낮은 순항속도(m/s)다. 불가능하면 inf를 반환한다.
 
     remaining_estimate(v) <= left 를 v에 대한 이차부등식으로 풀어 반복 계산 없이 구한다.
+    n은 중간 정차 횟수이며, 정차마다 가감속 손실 v/(2a) + v/(2b)가 v에 비례해 더해진다.
     """
     best = math.inf
-    # 가속이 필요한 속도(v >= v0): d/v + (v-v0)^2/(2av) + v/(2b) <= left
-    # 감속만 필요한 속도(v < v0): d/v + v/(2b) <= left
-    for qa, qb, qc, lo, hi in ((1 / (2 * a) + 1 / (2 * b), -v0 / a - left, d + v0 * v0 / (2 * a), v0, math.inf),
-                               (1 / (2 * b), -left, d, 0.0, v0)):
+    stop = n * (1 / (2 * a) + 1 / (2 * b))
+    # 가속이 필요한 속도(v >= v0): d/v + (v-v0)^2/(2av) + v/(2b) + stop*v <= left
+    # 감속만 필요한 속도(v < v0): d/v + v/(2b) + stop*v <= left
+    for qa, qb, qc, lo, hi in ((1 / (2 * a) + 1 / (2 * b) + stop, -v0 / a - left, d + v0 * v0 / (2 * a), v0, math.inf),
+                               (1 / (2 * b) + stop, -left, d, 0.0, v0)):
       disc = qb * qb - 4 * qa * qc
       if disc < 0:
         continue
@@ -310,12 +418,13 @@ class World:
     return best
 
   def planned_speed(self, train):
-    # 시간표대로(왕십리 예정 출발 -> 청량리 예정 도착) 달릴 때의 순항속도(m/s)다. 열차마다 한 번 계산한다.
+    # 시간표대로(진입점 예정 출발 -> 청량리 예정 도착) 달릴 때의 순항속도(m/s)다. 열차마다 한 번 계산한다.
     if train.id not in self.planned:
-      c, s = self.config, train.service
-      v0 = 0.0 if s.stops_wangsimni else s.pass_speed_kmh / 3.6
-      self.planned[train.id] = self.cruise_speed(c.route_length_m, v0, s.arrival - s.departure,
-                                                 s.vehicle.acceleration_mps2, s.vehicle.braking_mps2)
+      s, path = train.service, self.paths[train.id]
+      legs = path.legs(0.0, 0)
+      n = len(legs) - 1
+      self.planned[train.id] = self.cruise_speed(sum(legs), self.entry_speed(train), s.arrival - s.departure - n * path.dwell_s,
+                                                 s.vehicle.acceleration_mps2, s.vehicle.braking_mps2, n)
     return self.planned[train.id]
 
   def recovery_limit(self, train):
@@ -334,9 +443,12 @@ class World:
     c = self.config
     recovery = self.recovery_limit(train) / 3.6
     low = min(c.schedule_min_speed_kmh / 3.6, recovery)
-    left = train.service.arrival - c.schedule_margin_s - self.t - train.stop_remaining
-    d = max(0, c.route_length_m - train.x)
-    best = self.cruise_speed(d, train.v, left, train.service.vehicle.acceleration_mps2, train.service.vehicle.braking_mps2)
+    path = self.paths[train.id]
+    legs = path.legs(train.x, train.next_stop)
+    n = len(legs) - 1
+    left = train.service.arrival - c.schedule_margin_s - self.t - self.held(train) - n * path.dwell_s
+    best = self.cruise_speed(sum(legs), train.v, left, train.service.vehicle.acceleration_mps2,
+                             train.service.vehicle.braking_mps2, n)
     return max(low, min(best, recovery)) * 3.6
 
   def target_speed(self, train):
@@ -353,13 +465,16 @@ class World:
     elif mode == "recover":
       target = recovery
     elif mode == "follow":
-      leaders = [t for t in self.active() if t.id != train.id and t.x > train.x and
-                 (t.x >= 0 and train.x >= 0 or t.service.lane == train.service.lane)]
+      # 앞 열차는 이 열차 경로 위에 앞머리가 있는 가장 가까운 열차다.
+      ahead = self.paths[train.id].ids
+      leaders = [t for t in self.active() if t.id != train.id and position(t) > position(train) and
+                 self.span(t, t.x - EPS, t.x - EPS)[0] in ahead]
       if leaders:
         leader = min(leaders, key=position)
         # Estimate clearance of the leader's rear block from current speed.
-        boundary = (math.floor(leader.tail / c.block_length_m) + 1) * c.block_length_m
-        release_s = (boundary - leader.tail) / max(leader.v, 1)
+        route, rear = self.paths[leader.id].route, leader.tail + self.paths[leader.id].offset
+        boundary = route.starts[route.index(rear) + 1]
+        release_s = (boundary - rear) / max(leader.v, 1)
         gap = max(0, train.authority - train.x - c.safety_margin_m)
         target = min(recovery, max(10, gap / max(release_s, 1) * 3.6), max(10, leader.v * 3.6))
     if train.entered is None:
@@ -368,10 +483,11 @@ class World:
         target = min(target, max(0, -train.x / (gate - self.t) * 3.6))
       if train.x >= -EPS and gate > self.t + EPS:
         target = 0
-    if train.arrived is not None:
-      target = c.exit_speed_kmh
-      if self.t < train.dwell_until - EPS:
-        target = 0
+    # 청량리에 선 열차는 승강장을 비울 때까지, 중간역에 선 열차는 정차시간 동안 서 있다.
+    if train.arrived is not None and not self.paths[train.id].through:
+      target = 0
+    if self.t < train.stop_until - EPS:
+      target = 0
     train.slow_events = [(end, cap) for end, cap in train.slow_events if end > self.t]
     for _, slow_cap in train.slow_events:
       target = min(target, slow_cap)
@@ -383,7 +499,12 @@ class World:
     c = self.config
     a, b = train.service.vehicle.acceleration_mps2, train.service.vehicle.braking_mps2
     margin = min(c.safety_margin_m, max(0, authority - train.x))
-    station = c.route_length_m if train.arrived is None else math.inf
+    path = self.paths[train.id]
+    # 다음 정지 위치: 남은 중간역, 청량리(통과 열차 제외) 순서다.
+    if train.next_stop < len(path.stops):
+      station = path.stops[train.next_stop]
+    else:
+      station = path.arrival_x if train.arrived is None and not path.through else math.inf
     gate = max(train.ready, self.gates.get(train.id, train.ready))
     gate_closed = train.entered is None and self.t + c.dt_s < gate - EPS
     dt, x0, v0, reaction = c.dt_s, train.x, train.v, c.reaction_s
@@ -436,10 +557,17 @@ class World:
         if key in bodies and bodies[key] != train.id:
           raise Unsafe(f"t={self.t:.3f}: predicted block collision {key}")
         bodies[key] = train.id
-    entered = [self.trains[i] for i in self.entry_sequence if self.trains[i].state != "DONE"]
-    for leader, follower in zip(entered, entered[1:]):
-      if proposals[follower.id][0] > proposals[leader.id][0] - leader.service.vehicle.length_m + EPS:
-        raise Unsafe(f"t={self.t:.3f}: predicted overtake {follower.id}/{leader.id}")
+    # 같은 역에서 진입한 열차끼리는 진입 순서를 지킨다. 서빙고 대피선에 들어가는 열차는 뒤 열차가 앞지를 수 있고,
+    # 청량리 다른 승강장처럼 갈라진 선로에 있는 열차끼리는 비교하지 않는다.
+    for merge in {p.merge for p in self.paths.values()}:
+      entered = [self.trains[i] for i in self.entry_sequence
+                 if self.trains[i].state != "DONE" and self.paths[i].merge == merge]
+      for leader, follower in zip(entered, entered[1:]):
+        x = proposals[follower.id][0]
+        if leader.service.loop or self.span(follower, x - EPS, x - EPS)[0] not in self.paths[leader.id].ids:
+          continue
+        if x > proposals[leader.id][0] - leader.service.vehicle.length_m + EPS:
+          raise Unsafe(f"t={self.t:.3f}: predicted overtake {follower.id}/{leader.id}")
     for train in active:
       x, v = proposals[train.id]
       previous_x, previous_v = train.x, train.v
@@ -464,8 +592,9 @@ class World:
           train.stop_remaining = max(0, train.stop_remaining - c.dt_s)
           if train.stop_remaining == 0:
             self.note("INCIDENT_END", train.id)
+      path = self.paths[train.id]
       if train.entered is None and x > EPS:
-        if self.token != train.id:
+        if self.tokens.get(path.merge) != train.id:
           raise Unsafe(f"Uncommitted merge: {train.id}")
         # Entry timestamp is interpolated within the integration step.
         fraction = 0 if previous_x >= -EPS else min(1, -previous_x / max(x - previous_x, EPS))
@@ -474,17 +603,22 @@ class World:
           raise Unsafe(f"Early entry: {train.id}")
         train.state = "RUNNING"
         self.entry_sequence.append(train.id)
-        self.token = None
+        del self.tokens[path.merge]
         self.note("ENTRY", train.id, actual_time_s=train.entered)
-      if train.arrived is None and x >= c.route_length_m - 0.02 and v < 0.05:
-        train.x, train.v = c.route_length_m, 0.0
+      if train.next_stop < len(path.stops) and x >= path.stops[train.next_stop] - 0.02 and v < 0.05:
+        train.x, train.v = path.stops[train.next_stop], 0.0
+        train.next_stop += 1
+        train.stop_until = self.t + c.dt_s + path.dwell_s
+        self.note("STOP", train.id, position_m=train.x)
+      if train.arrived is None and x >= path.arrival_x - 0.02 and (path.through or v < 0.05):
+        if not path.through:
+          train.x, train.v, train.state = path.arrival_x, 0.0, "DWELL"
         train.arrived = self.t + c.dt_s
-        train.dwell_until = train.arrived + c.exit_dwell_s
-        train.state = "DWELL"
+        train.dwell_until = train.arrived + path.terminal_s
         self.note("ARRIVAL", train.id, actual_time_s=train.arrived)
-      if train.arrived is not None and self.t >= train.dwell_until:
-        train.state = "EXIT"
-      if train.tail >= c.route_length_m + c.block_length_m:
+      # 청량리 승강장은 정차(수인분당은 회차 포함)가 끝나면 비운다. 통과 열차는 후미가 경로 끝을 지나면 비운다.
+      if train.arrived is not None and (train.tail >= path.end_x if path.through else
+                                        self.t + c.dt_s >= train.dwell_until - EPS):
         train.state = "DONE"
         train.cleared = self.t + c.dt_s
         self.note("CLEAR", train.id)
@@ -502,9 +636,7 @@ class World:
     if change > spec.acceleration_mps2 + EPS or change < -spec.braking_mps2 - EPS:
       raise Unsafe(f"t={self.t:.3f}: acceleration bound {train.id}")
     # Include all swept blocks, even if the step crosses more than one boundary.
-    size = c.block_length_m
-    for block in range(math.floor((train.x + EPS) / size), math.floor((x - EPS) / size) + 1):
-      key = self.key(train, block)
+    for key in self.span(train, train.x + EPS, x - EPS):
       if self.reserved.get(key) != train.id:
         raise Unsafe(f"t={self.t:.3f}: unreserved block entry {train.id}/{key}")
     if x + v * v / (2 * spec.braking_mps2) + v * c.reaction_s > train.authority + EPS:
@@ -515,4 +647,5 @@ class World:
 
 
 def position(train):
-  return train.x
+  # 용산 기준 앞머리 위치다. 진입 역이 다른 열차끼리 비교할 때 쓴다.
+  return train.x + train.base

@@ -100,11 +100,12 @@ def random_events(services, config, seed, count):
     raise ValueError("count must be between 1 and timetable size")
   rng = random.Random(seed)
   events = []
+  paths = World(services, config).paths
   for service in rng.sample(services, count):
     kind = rng.choice(["departure", "stop", "slow"])
     event = {"train_id": service.id, "kind": kind, "duration_s": rng.choice([60, 120, 180, 300])}
     if kind != "departure":
-      event["at_position_m"] = round(rng.uniform(0.15, 0.6) * config.route_length_m)
+      event["at_position_m"] = round(rng.uniform(0.15, 0.6) * paths[service.id].arrival_x)
     if kind == "slow":
       event["speed_kmh"] = 30
     events.append(event)

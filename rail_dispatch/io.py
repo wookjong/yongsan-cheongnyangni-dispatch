@@ -3,11 +3,12 @@ import json
 import math
 from dataclasses import dataclass, replace
 from .config import Vehicle
+from .track import TRACK_FILE, load_track
 
 
 ALIASES = {"경의중앙": "GYEONGUI", "경의중앙선": "GYEONGUI",
            "수인분당": "SUIN", "수인분당선": "SUIN", "KTX-이음": "KTX",
-           "ITX-청춘": "ITX"}
+           "ITX-청춘": "ITX", "화물": "FREIGHT"}
 
 
 def seconds(value):
@@ -45,16 +46,30 @@ def boolean(value):
 
 @dataclass(frozen=True)
 class Service:
+  """열차 한 편이다. departure는 진입점(용산, 수인분당은 왕십리) 출발·통과, arrival은 청량리 도착 예정시각이다.
+
+  None인 경로 값(origin, approach, stops, dwell_s, terminal_dwell_s)은 World가 track.json 종류별 기본값으로 채운다.
+  """
   id: str
   kind: str
   departure: float
   arrival: float
-  stops_wangsimni: bool
-  lane: str
   vehicle: Vehicle
   weight: float = 1.0
-  pass_speed_kmh: float = 80.0
+  pass_speed_kmh: float = 45.0  # 접근 선로를 달려 진입점을 지나는 속도
   departure_delay_s: float = 0.0
+  origin: str | None = None  # 출발 선로(YS-GJ-DN, YS-TERM, YS-KTX, WS-BD-3)
+  approach: str | None = None  # 외부 접근 선로(seoul 등)
+  stops: tuple | None = None  # 중간 정차역 코드
+  loop: bool = False  # 서빙고 하행 대피선 사용
+  platform: str | None = None  # 청량리 도착 승강장(없으면 종류별 배정)
+  dwell_s: float | None = None
+  terminal_dwell_s: float | None = None
+
+  @property
+  def lane(self):
+    # 같은 선로에서 출발하는 열차끼리는 순서를 바꿀 수 없다.
+    return self.approach or self.origin
 
 
 def service_order(service):
@@ -64,7 +79,8 @@ def service_order(service):
 def load_timetable(path, vehicles, config):
   with open(path, encoding="utf-8-sig", newline="") as stream:
     reader = csv.DictReader(stream)
-    required = {"train_id", "train_type", "scheduled_departure", "scheduled_arrival", "stops_wangsimni"}
+    required = {"train_id", "train_type", "scheduled_departure", "scheduled_arrival"}
+    track = load_track(config.track_file or TRACK_FILE)
     if not required.issubset(reader.fieldnames or []):
       raise ValueError(f"Missing CSV columns: {sorted(required - set(reader.fieldnames or []))}")
     services, seen = [], set()
@@ -88,15 +104,33 @@ def load_timetable(path, vehicles, config):
           raise ValueError("Non-finite value")
         if weight <= 0 or delay < 0 or vehicle.length_m <= 0 or not 0 < speed <= min(config.line_speed_kmh, vehicle.max_speed_kmh):
           raise ValueError("Invalid weight, delay, length or pass speed")
-        services.append(Service(ident, kind, departure, arrival, boolean(row["stops_wangsimni"]),
-                                row.get("approach_track", "").strip() or ("suin" if kind == "SUIN" else "main"),
-                                vehicle, weight, speed, delay))
+        services.append(Service(ident, kind, departure, arrival, vehicle, weight, speed, delay,
+                                **route_columns(row, track)))
         seen.add(ident)
       except (ValueError, TypeError) as exc:
         raise ValueError(f"CSV row {line}: {exc}") from exc
   if not services:
     raise ValueError("Timetable is empty")
   return sorted(services, key=service_order)
+
+
+def route_columns(row, track):
+  # 경로 열(origin, approach, stops, sb_loop, platform)이다. 비어 있으면 종류별 기본값을 쓴다.
+  values = {}
+  for name in ("origin", "approach", "platform"):
+    if (row.get(name) or "").strip():
+      values[name] = row[name].strip()
+  if row.get("stops") is not None and row["stops"].strip():
+    values["stops"] = tuple(c for c in row["stops"].replace("-", " ").split())
+  values["loop"] = boolean(row.get("sb_loop") or 0)
+  origins = set(track["origins"]) | {m["branch"] for m in track["merges"].values()}
+  if values.get("origin", next(iter(origins))) not in origins or values.get("approach", "seoul") not in track["approaches"]:
+    raise ValueError("Unknown origin or approach")
+  if values.get("platform", "CR-3") not in track["terminal"]["platforms"]:
+    raise ValueError("Unknown platform")
+  if any(c not in track["stations"] for c in values.get("stops", ())):
+    raise ValueError("Unknown stop station")
+  return values
 
 
 def load_incidents(path, services, config):
