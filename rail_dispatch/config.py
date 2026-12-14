@@ -39,6 +39,7 @@ class Config:
   dt_s: float = 1.0
   lookahead_s: float = 300.0 #Look-ahead 관찰 시간
   beam_width: int = 3
+  workers: int = 1 #Beam 후보를 동시에 평가할 프로세스 수(1이면 직렬, 결과는 같다)
   departure_step_s: int = 5
   departure_window_s: int = 20
   reorder_window_s: float = 120.0
@@ -62,7 +63,7 @@ class Config:
       value = getattr(self, f.name)
       if isinstance(value, (int, float)) and not math.isfinite(value):
         raise ValueError(f"Non-finite configuration: {f.name}")
-    positive = ("route_length_m", "block_length_m",
+    positive = ("route_length_m", "block_length_m", "workers",
                 "dt_s", "lookahead_s", "beam_width", "departure_step_s",
                 "base_speed_kmh", "line_speed_kmh", "max_update_s",
                 "recovery_full_delay_s", "max_simulation_s", "snapshot_s",
@@ -76,7 +77,7 @@ class Config:
                  "unfinished_wait_weight"):
       if getattr(self, name) < 0:
         raise ValueError(f"{name} must be nonnegative")
-    for name in ("beam_width", "departure_step_s", "departure_window_s"):
+    for name in ("beam_width", "departure_step_s", "departure_window_s", "workers"):
       if not isinstance(getattr(self, name), int):
         raise ValueError(f"{name} must be an integer")
     if self.dt_s > 1 or self.min_update_s > self.max_update_s:

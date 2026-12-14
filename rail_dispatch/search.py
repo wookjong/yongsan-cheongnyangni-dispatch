@@ -2,8 +2,17 @@
 import json
 import math
 import time
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from .physics import Unsafe, front_order
+
+POOL = None  # 병렬 평가용 프로세스 묶음(처음 쓸 때 만들고 실행이 끝날 때까지 다시 쓴다)
+
+
+def predict_task(args):
+  # 다른 프로세스에서 후보 하나를 예측한다. 결과는 직렬 평가와 같다.
+  config, world, plan, scope = args
+  return Scheduler(config).predict(world, plan, scope)
 
 
 @dataclass
@@ -184,13 +193,8 @@ class Scheduler:
         total += c.unfinished_wait_weight * train.service.weight * train.wait_s
     return total
 
-  def evaluate(self, world, plan, scope):
-    # 한 번의 재탐색 안에서 같은 계획을 다시 평가하지 않도록 결과를 재사용한다.
-    # 실제 상태가 바뀐 다음 재탐색에서는 search()가 캐시를 비운다.
-    key = plan.key()
-    if key in self.cache:
-      plan.score = self.cache[key]
-      return plan
+  def predict(self, world, plan, scope):
+    # 계획 하나를 복제 World에서 lookahead만큼 예측해 (비용, 안전 위반 메시지)를 돌려준다.
     future = world.clone()
     # 실제 운행 상태를 건드리지 않는 복제본이다. 아직 발생하지 않은 운행 중 장애는
     # clone()의 prediction 플래그에 의해 예측에 노출되지 않는다.
@@ -202,14 +206,25 @@ class Scheduler:
       while future.t < end and not all(future.trains[i].state == "DONE" for i in scope):
         future.prepare()
         future.advance()
-      plan.score = self.cost(future, scope)
+      return self.cost(future, scope), None
     except Unsafe as exc:
       # 제동 불가능 등의 안전 위반이 예측되면 남은 시간을 끝까지 계산하지 않는다.
+      return math.inf, str(exc)
+
+  def evaluate(self, world, plan, scope, result=None):
+    # 한 번의 재탐색 안에서 같은 계획을 다시 평가하지 않도록 결과를 재사용한다.
+    # 실제 상태가 바뀐 다음 재탐색에서는 search()가 캐시를 비운다.
+    # result는 prune()이 병렬로 미리 구한 predict() 결과다.
+    key = plan.key()
+    if key in self.cache:
+      plan.score = self.cache[key]
+      return plan
+    plan.score, error = result or self.predict(world, plan, scope)
+    if error is not None:
       # 무한대 비용을 부여하면 prune()에서 해당 후보가 제거된다.
-      plan.score = math.inf
       self.rejected += 1
       if len(self.rejection_examples) < 5:
-        self.rejection_examples.append(str(exc))
+        self.rejection_examples.append(error)
     self.evaluations += 1
     self.cache[key] = plan.score
     now = time.perf_counter()
@@ -224,9 +239,20 @@ class Scheduler:
     # 중복 제거 -> 전체 상태 예측 -> 안전한 후보만 비용순 정렬 -> 상위 B개 유지 순이다.
     unique = {}
     for plan in candidates:
-      key = plan.key()
-      if key not in unique:
-        unique[key] = self.evaluate(world, plan, scope)
+      unique.setdefault(plan.key(), plan)
+    # workers가 2 이상이면 아직 평가하지 않은 후보를 여러 프로세스에서 미리 예측한다.
+    # 기록·캐시는 아래에서 후보 순서대로 남기므로 결과와 로그는 직렬 평가와 같다.
+    results = {}
+    todo = [plan for key, plan in unique.items() if key not in self.cache]
+    if self.config.workers > 1 and len(todo) > 1:
+      global POOL
+      POOL = POOL or ProcessPoolExecutor(self.config.workers)
+      # scope는 이 프로세스의 순회 순서대로 목록으로 넘긴다. 다른 프로세스는 문자열 해시가 달라
+      # 집합 순서가 바뀌고, 그러면 cost()의 합 순서(부동소수점 끝자리)가 달라질 수 있다.
+      tasks = [(self.config, world, plan, list(scope)) for plan in todo]
+      results = dict(zip((plan.key() for plan in todo), POOL.map(predict_task, tasks)))
+    for key, plan in unique.items():
+      self.evaluate(world, plan, scope, results.get(key))
     good = sorted((p for p in unique.values() if math.isfinite(p.score)), key=plan_order)
     beam = good[:self.config.beam_width]
     self.layers.append({"stage": label, "candidates": len(unique), "feasible": len(good),
