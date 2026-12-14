@@ -142,6 +142,7 @@ class World:
     self.entry_sequence = []
     self.step_count = 0
     self.audit_count = 0
+    self.settled = False  # resources() 뒤로 위치·상태가 바뀌지 않았다
 
   def resolve(self, service):
     # 비어 있는 출발 선로·접근 선로·정차역·정차시간을 track.json의 종류별 기본값으로 채운다.
@@ -247,6 +248,7 @@ class World:
     self.occupied = occupancy
     self.reserved = {key: owner for key, owner in self.reserved.items()
                      if self.trains[owner].state != "DONE"}
+    self.settled = True
 
   def free_for(self, key, ident):
     return self.owner(key, ident) is None
@@ -296,7 +298,9 @@ class World:
 
   def prepare(self):
     self.events = []
-    self.resources()
+    # 예측 중에는 advance() 끝에서 막 정리한 점유를 다시 계산하지 않는다(결과가 같다).
+    if not (self.prediction and self.settled):
+      self.resources()
     self.spawn()
     self.inject()
 
@@ -545,6 +549,7 @@ class World:
 
   def advance(self):
     c = self.config
+    self.settled = False
     self.reserved = dict(self.occupied)
     self.claim_merge()
     active = self.active()
