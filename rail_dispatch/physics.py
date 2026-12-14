@@ -63,10 +63,10 @@ class Path:
   offset: float  # 경로 시작 -> 진입점(x=0) 거리
   merge: str  # 진입 역(YS, WS). 역마다 합류 토큰이 따로 있다.
   stops: tuple  # 중간 정차 위치
+  dwells: tuple  # 중간역별 정차시간(서빙고 대피선 대기 포함)
   arrival_x: float  # 청량리 정지(화물은 통과) 위치
   end_x: float  # 경로 끝
   through: bool  # 청량리를 서지 않고 지나가는 열차(화물)
-  dwell_s: float
   terminal_s: float  # 청량리 정차 + 회차 시간
   ids: frozenset
 
@@ -158,10 +158,13 @@ class World:
     platform = s.platform or terminal_platform(t, s.kind)
     through = s.kind in t["terminal"]["through"]
     offset = route.stops[merge]
-    stops = tuple(route.stops[c] - offset for c in s.stops if c in route.stops and route.stops[c] > offset)
+    codes = [c for c in s.stops if c in route.stops and route.stops[c] > offset]
+    loop_wait = {c: s.loop_wait_s for c in t["loops"]} if s.loop else {}
+    stops = tuple(route.stops[c] - offset for c in codes)
+    dwells = tuple(s.dwell_s + loop_wait.get(c, 0) for c in codes)
     terminal = 0 if through else s.terminal_dwell_s + t["terminal"]["platforms"][platform].get("turn_s", 0)
-    return Path(route, offset, merge, stops, route.stops[t["terminal"]["station"]] - offset,
-                route.length_m - offset, through, s.dwell_s, terminal, frozenset(x.id for x in route.segments))
+    return Path(route, offset, merge, stops, dwells, route.stops[t["terminal"]["station"]] - offset,
+                route.length_m - offset, through, terminal, frozenset(x.id for x in route.segments))
 
   def start_speed(self, service):
     # 접근 선로 시작 속도(km/h)다. 서울역처럼 정해져 있으면 그 값, 없으면 열차의 통과 속도다.
@@ -376,7 +379,7 @@ class World:
     cruise = sum(legs) / speed
     acceleration_loss = max(0, speed - v) ** 2 / (2 * a * speed) + n * speed / (2 * a)
     braking_loss = (n + (not path.through)) * speed / (2 * b)
-    return cruise + acceleration_loss + braking_loss + n * path.dwell_s + held
+    return cruise + acceleration_loss + braking_loss + sum(path.dwells[nxt:]) + held
 
   def minimum_time(self, train, speed_kmh=None):
     """최고속도(또는 speed_kmh)까지 가속 -> 순항 -> 정지 제동을 남은 정차역마다 반복해 가장 빨리 달리는 시간이다.
@@ -387,7 +390,7 @@ class World:
     cap = (speed_kmh or min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)) / 3.6
     a, b = train.service.vehicle.acceleration_mps2, train.service.vehicle.braking_mps2
     legs = path.legs(train.x, train.next_stop)
-    total, v0 = self.held(train) + (len(legs) - 1) * path.dwell_s, train.v
+    total, v0 = self.held(train) + sum(path.dwells[train.next_stop:]), train.v
     for i, d in enumerate(legs):
       total += leg_time(d, v0, cap, a, b, brake=not (path.through and i == len(legs) - 1))
       v0 = 0.0
@@ -423,7 +426,7 @@ class World:
       s, path = train.service, self.paths[train.id]
       legs = path.legs(0.0, 0)
       n = len(legs) - 1
-      self.planned[train.id] = self.cruise_speed(sum(legs), self.entry_speed(train), s.arrival - s.departure - n * path.dwell_s,
+      self.planned[train.id] = self.cruise_speed(sum(legs), self.entry_speed(train), s.arrival - s.departure - sum(path.dwells),
                                                  s.vehicle.acceleration_mps2, s.vehicle.braking_mps2, n)
     return self.planned[train.id]
 
@@ -446,7 +449,7 @@ class World:
     path = self.paths[train.id]
     legs = path.legs(train.x, train.next_stop)
     n = len(legs) - 1
-    left = train.service.arrival - c.schedule_margin_s - self.t - self.held(train) - n * path.dwell_s
+    left = train.service.arrival - c.schedule_margin_s - self.t - self.held(train) - sum(path.dwells[train.next_stop:])
     best = self.cruise_speed(sum(legs), train.v, left, train.service.vehicle.acceleration_mps2,
                              train.service.vehicle.braking_mps2, n)
     return max(low, min(best, recovery)) * 3.6
@@ -607,8 +610,8 @@ class World:
         self.note("ENTRY", train.id, actual_time_s=train.entered)
       if train.next_stop < len(path.stops) and x >= path.stops[train.next_stop] - 0.02 and v < 0.05:
         train.x, train.v = path.stops[train.next_stop], 0.0
+        train.stop_until = self.t + c.dt_s + path.dwells[train.next_stop]
         train.next_stop += 1
-        train.stop_until = self.t + c.dt_s + path.dwell_s
         self.note("STOP", train.id, position_m=train.x)
       if train.arrived is None and x >= path.arrival_x - 0.02 and (path.through or v < 0.05):
         if not path.through:

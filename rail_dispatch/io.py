@@ -62,6 +62,7 @@ class Service:
   approach: str | None = None  # 외부 접근 선로(seoul 등)
   stops: tuple | None = None  # 중간 정차역 코드
   loop: bool = False  # 서빙고 하행 대피선 사용
+  loop_wait_s: float = 0.0  # 대피선에서 정차시간에 더해 기다리는 시간(뒤 열차 통과 대기, 시간표 값)
   platform: str | None = None  # 청량리 도착 승강장(없으면 종류별 배정)
   dwell_s: float | None = None
   terminal_dwell_s: float | None = None
@@ -123,6 +124,9 @@ def route_columns(row, track):
   if row.get("stops") is not None and row["stops"].strip():
     values["stops"] = tuple(c for c in row["stops"].replace("-", " ").split())
   values["loop"] = boolean(row.get("sb_loop") or 0)
+  values["loop_wait_s"] = float(row.get("sb_wait_s") or 0)
+  if not math.isfinite(values["loop_wait_s"]) or values["loop_wait_s"] < 0 or (values["loop_wait_s"] and not values["loop"]):
+    raise ValueError("sb_wait_s must be >= 0 and needs sb_loop=1")
   origins = set(track["origins"]) | {m["branch"] for m in track["merges"].values()}
   if values.get("origin", next(iter(origins))) not in origins or values.get("approach", "seoul") not in track["approaches"]:
     raise ValueError("Unknown origin or approach")
