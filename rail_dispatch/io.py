@@ -130,7 +130,7 @@ def route_columns(row, track):
   origins = set(track["origins"]) | {m["branch"] for m in track["merges"].values()}
   if values.get("origin", next(iter(origins))) not in origins or values.get("approach", "seoul") not in track["approaches"]:
     raise ValueError("Unknown origin or approach")
-  if values.get("platform", "CR-3") not in track["terminal"]["platforms"]:
+  if values.get("platform", "CR-3") not in {**track["terminal"]["platforms"], **track["turnbacks"]}:
     raise ValueError("Unknown platform")
   if any(c not in track["stations"] for c in values.get("stops", ())):
     raise ValueError("Unknown stop station")

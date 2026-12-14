@@ -22,12 +22,17 @@
     "YS-KTX": {"junction": "J_YS:KTX>DN", "platform": false, "note": "서울역 KTX·화물 통과선, 용산 정차 없음"}
   },
 
+  "platforms": {
+    "note": "역 승강장 선로(v4.6 IC-DN 등). 용산·서빙고·왕십리·청량리는 각 항목에서 따로 정한다",
+    "IC": "IC-DN", "HN": "HN-DN", "OS": "OS-DN", "EB": "EB-DN"
+  },
+
   "loops": {
     "SB": {"entry": "J_SB:DN_ENTRY", "main": "SB-DN-MAIN", "loop": "SB-DN-LOOP", "exit": "J_SB:DN_EXIT"}
   },
 
   "merges": {
-    "WS": {"main": "WS-GJ-DN", "main_junction": "J_WS:GJ>DN", "branch": "WS-BD-3", "branch_junction": "J_WS:L>DN",
+    "WS": {"main": "WS-GJ-DN", "main_junction": "J_WS:GJ>DN", "branch": "WS-BD-3", "link": "L_WS", "branch_junction": "J_WS:L>DN",
            "note": "수인분당선 승강장에서 연결선을 거쳐 본선 하선에 합류"}
   },
 
@@ -37,9 +42,15 @@
     "platforms": {
       "CR-3": {"junction": "J_CR:DN>3", "kinds": ["KTX", "FREIGHT"]},
       "CR-4": {"junction": "J_CR:DN>4", "kinds": ["GYEONGUI", "ITX"]},
-      "CR-BD": {"junction": "J_CR:XO", "kinds": ["SUIN"], "turn_s": 180}
+      "CR-BD": {"junction": "J_CR:XO", "link": "J_CR:BDLINK", "kinds": ["SUIN"], "turn_s": 180}
     },
     "through": {"FREIGHT": "CR-3"}
+  },
+
+  "turnbacks": {
+    "note": "왕십리 수인분당 반복선(회차). 들어가 회차시간 동안 점유한 뒤 제거한다. 상행으로 나가는 진로(TB_OUT)는 모델 밖",
+    "WS-TB1": {"station": "WS", "junction": "J_WS:TB1_IN", "turn_s": 180},
+    "WS-TB2": {"station": "WS", "junction": "J_WS:TB2_IN", "turn_s": 180}
   },
 
   "services": {
@@ -54,6 +65,8 @@
   "conflicts": [
     ["J_YS:GJ>DN", "J_YS:KTX>DN"], ["J_YS:GJ>DN", "J_YS:TERM>DN"], ["J_YS:KTX>DN", "J_YS:TERM>DN"],
     ["J_WS:GJ>DN", "J_WS:L>DN"],
+    ["J_WS:L>DN", "J_WS:TB1_IN"], ["J_WS:L>DN", "J_WS:TB2_IN"], ["J_WS:TB1_IN", "J_WS:TB2_IN"],
+    ["L_WS", "J_WS:TB1_IN"], ["L_WS", "J_WS:TB2_IN"],
     ["J_CR:DN>3", "J_CR:DN>4"], ["J_CR:DN>3", "J_CR:XO"], ["J_CR:DN>4", "J_CR:XO"]
   ]
 }

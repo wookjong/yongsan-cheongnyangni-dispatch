@@ -59,6 +59,11 @@ def conflict_map(track):
   return result
 
 
+def end_code(track, platform):
+  # 경로가 끝나는 정지 위치의 이름이다. 왕십리 반복선이면 그 선로, 아니면 청량리다.
+  return platform if platform in track["turnbacks"] else track["terminal"]["station"]
+
+
 def terminal_platform(track, kind):
   # 청량리 도착 승강장은 열차 객체가 아니라 track.json의 종류별 배정으로 정한다.
   for name, platform in track["terminal"]["platforms"].items():
@@ -89,13 +94,18 @@ def station_zone(track, code, kind, origin, approach, loop, platform):
     return [Segment(sb["entry"], J, "junction"), Segment(side, P, "platform")], [Segment(sb["exit"], J, "junction")]
   if code in track["merges"]:
     ws = track["merges"][code]
-    branch = origin == ws["branch"]
-    return ([Segment(ws["branch"] if branch else ws["main"], P, "platform")],
-            [Segment(ws["branch_junction"] if branch else ws["main_junction"], J, "junction")])
+    if origin != ws["branch"]:
+      return [Segment(ws["main"], P, "platform")], [Segment(ws["main_junction"], J, "junction")]
+    # 수인분당 승강장 -> 연결선 -> 본선 합류. 반복선으로 가는 열차는 build_route가 뒤를 붙인다.
+    after = [] if platform in track["turnbacks"] else [Segment(ws["link"], J, "track"), Segment(ws["branch_junction"], J, "junction")]
+    return [Segment(ws["branch"], P, "platform")], after
   if code == track["terminal"]["station"]:
     info = track["terminal"]["platforms"][platform]
     after = [Segment("CR-EXIT", track["terminal"]["exit_length_m"], "exit")] if kind in track["terminal"]["through"] else []
-    return [Segment(info["junction"], J, "junction"), Segment(platform, P, "platform")], after
+    link = [Segment(info["link"], J, "junction")] if "link" in info else []
+    return [Segment(info["junction"], J, "junction"), *link, Segment(platform, P, "platform")], after
+  if code in track["platforms"]:
+    return [Segment(track["platforms"][code], P, "platform")], []
   return [], []
 
 
@@ -103,13 +113,16 @@ def build_route(track, kind, origin="YS-GJ-DN", approach=None, loop=False, platf
   """열차 종류의 용산(수인분당 승강장에서 출발하면 왕십리)->청량리 경로를 만든다.
 
   origin: 출발 선로(YS-GJ-DN, YS-TERM, YS-KTX, WS-BD-3), approach: 그 앞 외부 접근 선로(seoul 등),
-  loop: 서빙고 대피선 사용 여부, platform: 청량리 승강장(없으면 종류별 기본 배정).
+  loop: 서빙고 대피선 사용 여부, platform: 청량리 승강장(없으면 종류별 기본 배정) 또는 왕십리 반복선.
   """
   platform = platform or terminal_platform(track, kind)
+  turnback = track["turnbacks"].get(platform)
   codes = list(track["stations"])
   for code, merge in track["merges"].items():
     if origin == merge["branch"]:
       codes = codes[codes.index(code):]
+  if turnback:
+    codes = [turnback["station"]]
   zones = {c: station_zone(track, c, kind, origin, approach, loop, platform) for c in codes}
   km = {c: track["stations"][c][1] * 1000 for c in codes}
   segments, stops, x = [], {}, 0.0
@@ -127,6 +140,10 @@ def build_route(track, kind, origin="YS-GJ-DN", approach=None, loop=False, platf
       for block in blocks(code, nxt, end - start, track["block_length_m"]):
         segments.append(block)
         x += block.length_m
+  if turnback:
+    segments += [Segment(turnback["junction"], track["junction_length_m"], "junction"),
+                 Segment(platform, track["platform_length_m"], "track")]
+    stops[platform] = x + track["junction_length_m"] + track["platform_length_m"]
   return Route(segments, stops)
 
 

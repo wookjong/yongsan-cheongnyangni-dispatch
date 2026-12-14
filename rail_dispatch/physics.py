@@ -9,7 +9,7 @@ import copy
 import math
 from dataclasses import dataclass, field, replace
 
-from .track import TRACK_FILE, build_route, conflict_map, load_track, service_defaults, terminal_platform
+from .track import TRACK_FILE, build_route, conflict_map, end_code, load_track, service_defaults, terminal_platform
 
 EPS = 1e-6
 
@@ -165,8 +165,10 @@ class World:
     loop_wait = {c: s.loop_wait_s for c in t["loops"]} if s.loop else {}
     stops = tuple(route.stops[c] - offset for c in codes)
     dwells = tuple(s.dwell_s + loop_wait.get(c, 0) for c in codes)
-    terminal = 0 if through else s.terminal_dwell_s + t["terminal"]["platforms"][platform].get("turn_s", 0)
-    return Path(route, offset, merge, stops, dwells, route.stops[t["terminal"]["station"]] - offset,
+    end = end_code(t, platform)
+    info = t["turnbacks"].get(platform) or t["terminal"]["platforms"][platform]
+    terminal = 0 if through else s.terminal_dwell_s + info.get("turn_s", 0)
+    return Path(route, offset, merge, stops, dwells, route.stops[end] - offset,
                 route.length_m - offset, through, terminal, frozenset(x.id for x in route.segments))
 
   def start_speed(self, service):
