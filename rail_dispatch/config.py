@@ -42,6 +42,7 @@ class Config:
   max_update_s: float = 30.0
   min_update_s: float = 15.0
   recovery_full_delay_s: float = 60.0
+  delay_trigger_s: float = 10.0 #예측 도착 지연이 이 값을 넘으면 Beam 재탐색(DELAY_DETECTED)
   entry_weight: float = 1.0
   arrival_weight: float = 1.0
   unfinished_wait_weight: float = 0.01
@@ -68,7 +69,7 @@ class Config:
       if getattr(self, name) <= 0:
         raise ValueError(f"{name} must be positive")
     for name in ("reaction_s", "safety_margin_m",
-                 "departure_window_s", "reorder_window_s", "min_update_s", "schedule_margin_s",
+                 "departure_window_s", "reorder_window_s", "min_update_s", "schedule_margin_s", "delay_trigger_s",
                  "entry_weight", "arrival_weight", "exit_dwell_s",
                  "unfinished_wait_weight"):
       if getattr(self, name) < 0:

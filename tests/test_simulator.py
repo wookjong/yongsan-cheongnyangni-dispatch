@@ -264,6 +264,26 @@ class SearchTests(unittest.TestCase):
           self.assertAlmostEqual(decision["offset_s"], decision["gate_s"] - decision["base_s"])
       self.assertTrue((Path(folder) / "search.jsonl").exists())
 
+  def test_fcfs_is_default_policy_without_search(self):
+    services = [service("A"), service("B", dep=130, delay=60)]
+    with tempfile.TemporaryDirectory() as folder:
+      world, scheduler, totals = run(services, Config(), [], folder, "fcfs", "quiet")
+      self.assertEqual(totals["searches"], 0)
+      self.assertEqual(scheduler.deviations, [])
+      self.assertEqual(set(world.modes.values()), {"timetable"})
+      self.assertTrue((Path(folder) / "deviations.json").exists())
+
+  def test_beam_replans_on_detected_delay(self):
+    config = Config(lookahead_s=70, beam_width=2, departure_window_s=5, min_update_s=15, max_update_s=30)
+    services = [service("A"), service("B", dep=130, delay=60)]
+    with tempfile.TemporaryDirectory() as folder:
+      world, scheduler, totals = run(services, config, [], folder, "beam", "quiet")
+      self.assertTrue(any("DELAY_DETECTED" in h["reasons"] for h in scheduler.history))
+      self.assertIn("B", scheduler.delayed)
+      self.assertNotIn("A", scheduler.delayed)
+      for item in scheduler.deviations:
+        self.assertIn(item["kind"], ("order", "hold", "speed"))
+
 
 if __name__ == "__main__":
   unittest.main()

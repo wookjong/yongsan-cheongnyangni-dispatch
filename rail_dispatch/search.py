@@ -1,4 +1,5 @@
 """Event-driven, nested departure-then-front-to-back beam expansion."""
+import json
 import math
 import time
 from dataclasses import dataclass
@@ -50,6 +51,11 @@ class Scheduler:
     self.history = []
     # 최소 재탐색 간격 때문에 즉시 처리하지 못한 이벤트도 다음 탐색까지 보존한다.
     self.pending_reasons = set()
+    # 지연을 이미 감지한 열차다. 같은 열차의 지연으로 재탐색을 반복하지 않는다.
+    self.delayed = set()
+    # Beam이 기본 정책(FCFS와 같은 시간표 순서·준비 즉시 출발·시간표 추종 속도)에서 벗어난 판단 기록이다.
+    self.deviations = []
+    self.last_deviation_keys = set()
 
   def scope(self, world):
     # 예측 대상은 이미 등장한 미완료 열차와 Look-ahead 안에 예정 출발하는 열차다.
@@ -60,7 +66,8 @@ class Scheduler:
             (t.state != "PENDING" or t.service.departure <= end)}
 
   def reasons(self, world):
-    # FCFS는 재탐색을 요청하지 않아 기존 순서·진입 허용시각·base 속도 정책을 유지한다.
+    # FCFS는 규칙 기반 기본 정책이다. 재탐색 없이 시간표 순서를 지키고, 준비되면 바로 출발하며,
+    # 모든 열차가 시간표 추종 속도(timetable)로 달린다. 지연이 생기면 그 속도 정책이 최고속도까지 올린다.
     if self.policy != "beam":
       return []
     # 모두 도착한 뒤 출구 자원만 반환 중이라면 배차를 바꿀 대상이 없어 탐색하지 않는다.
@@ -93,6 +100,16 @@ class Scheduler:
       if abs(world.t - expected_time) < self.config.dt_s / 2:
         if abs(world.trains[ident].x - expected_x) > self.config.block_length_m / 2:
           reasons.add("PREDICTION_DEVIATION")
+    # 최고속도로도 예정 도착보다 delay_trigger_s 넘게 늦을 열차가 새로 생기면 재계획한다.
+    # 청량리 정차 제동에 들어간 열차(남은 거리 <= 제동거리 + 폐색 1개)는 바꿀 판단이 없고 추정도 부정확해 제외한다.
+    for ident in scope - self.delayed:
+      train = world.trains[ident]
+      stopping = train.v * train.v / (2 * train.service.vehicle.braking_mps2) + self.config.block_length_m
+      if train.arrived is not None or (train.entered is not None and self.config.route_length_m - train.x <= stopping):
+        continue
+      if self.predicted_delay(world, train) > self.config.delay_trigger_s:
+        self.delayed.add(ident)
+        reasons.add("DELAY_DETECTED")
     if world.t - self.last_update >= self.config.max_update_s:
       reasons.add("MAX_UPDATE_INTERVAL")
     self.pending_reasons.update(reasons)
@@ -102,6 +119,16 @@ class Scheduler:
     if urgent or world.t - self.last_update >= self.config.min_update_s:
       return sorted(self.pending_reasons)
     return []
+
+  def predicted_delay(self, world, train):
+    # 지금 바로 최고속도로 달린다고 해도 남는 예정 도착 지연이다(음수면 시간표를 지킬 수 있다).
+    if train.arrived is not None:
+      return train.arrived - train.service.arrival
+    cap = min(self.config.line_speed_kmh, train.service.vehicle.max_speed_kmh)
+    if train.state == "PENDING":
+      start = max(world.t, train.ready)
+      return start + world.remaining_estimate(train, cap) + self.config.approach_length_m * (not train.service.stops_wangsimni) / (cap / 3.6) - train.service.arrival
+    return world.t + world.remaining_estimate(train, cap) - train.service.arrival
 
   def apply(self, world, plan):
     # 실제 World에 적용하면 운행 계획이 바뀌고, 복제 World에 적용하면 후보 평가가 된다.
@@ -289,9 +316,11 @@ class Scheduler:
         self.stage = f"speed {depth + 1}: {ident}"
         candidates = []
         for plan in beam:
-          for mode in ("base", "recover", "timetable", "follow"):
-            # base: 기본 80 km/h, recover: 지연에 따라 최대 90 km/h로 회복한다.
-            # timetable: 남은 거리·예정 도착시각, follow: 선행 속도·폐색 반환을 참고한다.
+          for mode in ("timetable", "recover", "follow", "base"):
+            # timetable: 기본 정책(FCFS와 같음). 예정 도착을 지키고 늦으면 최고속도로 회복한다.
+            # 나머지는 기본 정책에서 벗어나는 판단이다.
+            # recover: 지연에 비례해 45-90 km/h로 완만하게 회복, follow: 선행 속도·폐색 반환에 맞춤,
+            # base: 기준 속도(45 km/h) 고정으로 늦게 들어가 뒤 열차에 자리를 내준다.
             # 여기서는 정책만 선택하며 실제 속도는 physics.py의 안전 제어가 제한한다.
             candidate = plan.copy()
             candidate.modes[ident] = mode
@@ -322,6 +351,27 @@ class Scheduler:
                         "merge_committed": world.token == ident})
     previous_pending = [i for i in incumbent.order if world.trains[i].entered is None]
     selected_pending = [i for i in best.order if world.trains[i].entered is None]
+    # 기본 정책에서 벗어난 판단만 모은다: 시간표 순서 변경, 준비 이후 추가 대기, timetable 외 속도 정책.
+    timetable_pending = [i for i in world.order if world.trains[i].entered is None]
+    timetable_pending = sorted(timetable_pending, key=lambda i: (world.trains[i].service.departure, i))
+    deviations = []
+    if selected_pending != timetable_pending:
+      deviations.append({"kind": "order", "value": selected_pending, "timetable": timetable_pending})
+    for item in decisions:
+      if item["gate_s"] > max(item["base_s"], world.trains[item["train_id"]].ready) + 1e-6:
+        deviations.append({"kind": "hold", "train_id": item["train_id"], "value": item["gate_s"] - item["base_s"]})
+    for ident in scope:
+      if best.modes[ident] != "timetable" and world.trains[ident].arrived is None:
+        deviations.append({"kind": "speed", "train_id": ident, "value": best.modes[ident],
+                           "predicted_delay_s": self.predicted_delay(world, world.trains[ident])})
+    # 같은 판단이 다음 재탐색에서 유지되면 다시 세지 않고, 새로 내린 판단만 누적 기록한다.
+    keys = set()
+    for item in deviations:
+      key = (item["kind"], item.get("train_id"), json.dumps(item["value"]) if item["kind"] != "hold" else round(item["value"] + world.t))
+      keys.add(key)
+      if key not in self.last_deviation_keys:
+        self.deviations.append(dict(item, time_s=world.t, reasons=reasons))
+    self.last_deviation_keys = keys
     self.apply(world, best)
     self.search_count += 1
     self.last_update, self.last_horizon = world.t, scope
@@ -341,6 +391,7 @@ class Scheduler:
               "wall_s": time.perf_counter() - started,
               "order": best.order, "gates": best.gates, "modes": best.modes,
               "departure_decisions": decisions, "entry_order_changed": previous_pending != selected_pending,
+              "deviations": deviations,
               "previous_pending_order": previous_pending, "selected_pending_order": selected_pending,
               "layers": self.layers, "rejection_examples": self.rejection_examples}
     self.history.append(record)

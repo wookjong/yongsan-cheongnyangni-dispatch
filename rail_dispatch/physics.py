@@ -270,23 +270,31 @@ class World:
 
     남은 시간 안에 도착할 수 없으면(지연) 최고속도를 반환하므로 지연 회복이 자동으로 이뤄진다.
     시간표보다 앞서 있으면 schedule_min_speed_kmh 아래로는 늦추지 않는다.
+    remaining_estimate(v) <= left 를 v에 대한 이차부등식으로 풀어 반복 계산 없이 구한다.
     """
     c = self.config
-    cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)
-    left = train.service.arrival - c.schedule_margin_s - self.t
-    low = min(c.schedule_min_speed_kmh, cap)
-    if self.remaining_estimate(train, low) <= left:
-      return low
-    if self.remaining_estimate(train, cap) > left:
-      return cap
-    high = cap
-    for _ in range(12):
-      middle = (low + high) / 2
-      if self.remaining_estimate(train, middle) <= left:
-        high = middle
-      else:
-        low = middle
-    return high
+    cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh) / 3.6
+    low = min(c.schedule_min_speed_kmh / 3.6, cap)
+    left = train.service.arrival - c.schedule_margin_s - self.t - train.stop_remaining
+    d = max(0, c.route_length_m - train.x)
+    v0, a, b = train.v, train.service.vehicle.acceleration_mps2, train.service.vehicle.braking_mps2
+    best = math.inf
+    # 가속이 필요한 속도(v >= v0): d/v + (v-v0)^2/(2av) + v/(2b) <= left
+    # 감속만 필요한 속도(v < v0): d/v + v/(2b) <= left
+    for qa, qb, qc, lo, hi in ((1 / (2 * a) + 1 / (2 * b), -v0 / a - left, d + v0 * v0 / (2 * a), v0, math.inf),
+                               (1 / (2 * b), -left, d, 0.0, v0)):
+      disc = qb * qb - 4 * qa * qc
+      if disc < 0:
+        continue
+      root = (-qb - math.sqrt(disc)) / (2 * qa)
+      high_root = (-qb + math.sqrt(disc)) / (2 * qa)
+      # 부등식을 만족하는 구간 [root, high_root]와 이 경우의 속도 범위가 겹치는 가장 작은 값이다.
+      candidate = max(root, lo)
+      if candidate <= min(high_root, hi) and candidate > 0:
+        best = min(best, candidate)
+    if best > cap:
+      return cap * 3.6
+    return max(low, best) * 3.6
 
   def target_speed(self, train):
     c = self.config

@@ -88,6 +88,8 @@ def summary(world, scheduler):
                 "total_arrival_lateness_s": delay, "searches": scheduler.search_count,
                 "rollouts": scheduler.evaluations, "rejected_rollouts": scheduler.rejected,
                 "search_wall_s": sum(h["wall_s"] for h in scheduler.history),
+                "deviations": {kind: sum(d["kind"] == kind for d in scheduler.deviations)
+                               for kind in ("order", "hold", "speed")},
                 "simulation_steps": world.step_count, "safety_checks": world.audit_count,
                 "safety_violations": 0, "untriggered_incidents": missed,
                 "entry_order": world.entry_sequence}
@@ -130,6 +132,7 @@ class Recorder:
       writer.writeheader()
       writer.writerows(rows)
     json_write(self.path / "summary.json", totals)
+    json_write(self.path / "deviations.json", scheduler.deviations)
     json_write(self.path / "effective_config.json", vars(world.config))
     json_write(self.path / "effective_vehicles.json", {t.id: vars(t.service.vehicle) for t in world.trains.values()})
     return totals
