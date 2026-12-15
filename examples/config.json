@@ -1,3 +1,4 @@
 {
-  "observed_recovery": true
+  "observed_recovery": false,
+  "observed_dwell": false
 }

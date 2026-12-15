@@ -16,8 +16,9 @@ from rail_dispatch.search import Plan, Scheduler
 from rail_dispatch.output import station_deviation
 from rail_dispatch.track import conflict_map, load_track
 
-CONFIG = Config()
-SMALL_BEAM = Config(lookahead_s=70, beam_width=2, departure_window_s=5, min_update_s=15, max_update_s=30)
+# 모델 동작 검사는 실측 보정(observed_*)을 끈 계획 그대로의 설정으로 한다. 보정은 따로 검사한다.
+CONFIG = Config(observed_recovery=False, observed_dwell=False)
+SMALL_BEAM = replace(CONFIG, lookahead_s=70, beam_width=2, departure_window_s=5, min_update_s=15, max_update_s=30)
 
 
 def service(ident="A", kind="GYEONGUI", dep=100, slack=30, delay=0, track=None, **route):
@@ -176,7 +177,7 @@ class DelayTests(unittest.TestCase):
       return world.trains["A"].arrived - world.trains["A"].service.arrival
     # 기본 회복 상한 45 km/h는 시간표 속도와 같아 여유(slack 30 s)만큼만 줄이고, 90이면 더 줄인다.
     self.assertGreaterEqual(late(CONFIG, 120), 85)
-    self.assertLess(late(Config(recovery_speed_kmh=90), 120), 60)
+    self.assertLess(late(replace(CONFIG, recovery_speed_kmh=90), 120), 60)
 
   def test_impossible_timetable_runs_late_without_error(self):
     # 시간표가 불가능하면 시간표 순항속도가 최고속도가 되어 그 속도로 달리고, 늦게 도착한다.
@@ -305,7 +306,7 @@ class TrackUseTests(unittest.TestCase):
     self.assertLessEqual(max(f[0]["G"][1] for f in frames if 0 <= f[0]["G"][0] < 800), 30 / 3.6 + 0.01)
 
   def test_observed_extra_dwell(self):
-    # 설정 observed_dwell을 켜면 경의중앙은 실측 역별 추가 정차시간만큼 더 선다. 기본은 꺼짐이다.
+    # 설정 observed_dwell을 켜면 경의중앙은 실측 역별 추가 정차시간만큼 더 선다. 기본은 켜짐이다.
     def dwell_at_eungbong(observed):
       world = World([service("G")], replace(CONFIG, observed_dwell=observed))
       frames, _ = finish(world)
@@ -314,7 +315,7 @@ class TrackUseTests(unittest.TestCase):
       return stopped * CONFIG.dt_s, world.paths["G"].extras
     on, extras = dwell_at_eungbong(True)
     off, none = dwell_at_eungbong(False)
-    self.assertFalse(CONFIG.observed_dwell)
+    self.assertTrue(Config().observed_dwell and Config().observed_recovery)
     self.assertEqual((extras, none), ((0, 2, 0, 2, 10, 0), (0,) * 6))
     self.assertAlmostEqual(on - off, 10, delta=CONFIG.dt_s)
 

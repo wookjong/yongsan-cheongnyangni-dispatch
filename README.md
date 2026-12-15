@@ -62,7 +62,7 @@ Beam은 후보를 여러 프로세스에서 동시에 평가한다(`--workers`, 
 
 폐색·분기기·승강장 배선·진로 충돌은 v4.6 연구 자료의 가정이며 실제 연동장치를 재현한 것이 아니다. 차량은 일정한 가속도·감속도로 달리고, 구배·곡선·신호 현시는 생략한다.
 
-실측에 맞춘 선택 설정(기본은 모두 꺼짐)은 다음과 같다. `examples/config.json`은 `observed_recovery`를 켠 예시다.
+실측에 맞춘 설정이다. `observed_recovery`와 `observed_dwell`은 기본으로 켜져 있고, `examples/config.json`은 둘 다 끈 계획값 설정이다(`--config examples/config.json`).
 
 | 설정 | 내용 |
 |---|---|
