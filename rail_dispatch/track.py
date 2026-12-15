@@ -100,7 +100,7 @@ def station_zone(track, code, kind, origin, approach, loop, platform):
     info = track["terminal"]["platforms"][platform]
     after = [Segment("CR-EXIT", track["terminal"]["exit_length_m"], "exit")] if kind in track["terminal"]["through"] else []
     link = [Segment(info["link"], J, "junction")] if "link" in info else []
-    return [Segment(info["junction"], J, "junction"), *link, Segment(platform, P, "platform")], after
+    return [Segment(info["junction"], J, "junction"), *link, Segment(platform, info.get("length_m", P), "platform")], after
   if code in track["platforms"]:
     return [Segment(track["platforms"][code], P, "platform")], []
   return [], []

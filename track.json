@@ -3,7 +3,7 @@
   "block_length_m": 200,
   "platform_length_m": 200,
   "junction_length_m": 100,
-  "assumed": ["platform_length_m", "junction_length_m", "approaches", "terminal.exit_length_m", "폐색 200 m (왕십리-청량리 외 구간은 외삽)", "분기기 위치·진로 충돌"],
+  "assumed": ["platform_length_m", "청량리 3번선 length_m", "junction_length_m", "approaches", "terminal.exit_length_m", "폐색 200 m (왕십리-청량리 외 구간은 외삽)", "분기기 위치·진로 충돌"],
 
   "stations": {
     "YS": ["용산", 0.0], "IC": ["이촌", 1.9], "SB": ["서빙고", 3.6], "HN": ["한남", 5.5],
@@ -38,7 +38,8 @@
     "station": "CR",
     "exit_length_m": 400,
     "platforms": {
-      "CR-3": {"junction": "J_CR:DN>3", "kinds": ["KTX", "FREIGHT", "ITX_DEAD"]},
+      "CR-3": {"junction": "J_CR:DN>3", "kinds": ["KTX", "FREIGHT", "ITX_DEAD"], "length_m": 450,
+               "note": "화물(400 m)이 서서 분기를 비울 수 있는 길이(가정). 계획상 화물 정차 중 4번선 ITX가 함께 들어온다"},
       "CR-4": {"junction": "J_CR:DN>4", "kinds": ["GYEONGUI", "ITX"]},
       "CR-BD": {"junction": "J_CR:XO", "link": "J_CR:BDLINK", "kinds": ["SUIN"], "turn_s": 180}
     },
