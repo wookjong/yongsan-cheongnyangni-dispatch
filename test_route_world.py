@@ -228,7 +228,7 @@ class TimetableTests(unittest.TestCase):
   def test_uneven_real_timetable_kept(self):
     # 실제 시간표는 역 사이마다 배정 시간이 고르지 않다. 회복 상한을 구간별 시간표 속도로 두므로 혼자 달리면 정시다.
     services = load_timetable(Path(__file__).parent / "data" / "real_weekday_dn.csv", VEHICLES, CONFIG)
-    self.assertEqual(len(services), 134)  # KTX-이음 병결 6쌍은 한 열차(길이 301 m)
+    self.assertEqual(len(services), 136)  # KTX-이음 병결 6쌍은 한 열차(길이 301 m), ITX 회송 2편 포함
     for ident in ("K5003", "S2003"):
       world = World([s for s in services if s.id == ident], CONFIG)
       finish(world)
@@ -348,6 +348,14 @@ class TrackUseTests(unittest.TestCase):
     at_arrival = [f[0]["F"] for f in frames if abs(f[0]["F"][0] - world.paths["F"].arrival_x) < 15]
     self.assertTrue(min(v for _, v, _ in at_arrival) > 1)  # 청량리 통과
     self.assertGreater(train.cleared, train.arrived)
+
+  def test_itx_deadhead_passes_cheongnyangni(self):
+    # ITX-청춘 회송은 용산 ITX 선로에서 출발해 중간역과 청량리를 서지 않고 지나간다.
+    world = World([service("D", "ITX_DEAD")], CONFIG)
+    frames, _ = finish(world)
+    path = world.paths["D"]
+    self.assertEqual((path.stops, path.through, world.trains["D"].service.origin), ((), True, "YS-TERM"))
+    self.assertTrue(min(f[0]["D"][1] for f in frames if abs(f[0]["D"][0] - path.arrival_x) < 15) > 1)
 
 
 class SafetyTests(unittest.TestCase):

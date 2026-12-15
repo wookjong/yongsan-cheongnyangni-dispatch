@@ -9,6 +9,7 @@
 - 수인분당: 청량리까지 가는 열차만(왕십리 출발 -> 청량리 도착).
 - 서빙고: 경의중앙이 서 있는 동안(도착~출발) 다른 열차가 서빙고를 지나가면 대피선(sb_loop=1)에서 그 열차(sb_yield)를
   먼저 보낸다고 본다. 대피선 대기(sb_wait_s)는 서빙고 정차시간에서 보통 정차시간을 뺀 값이다.
+- ITX-청춘 회송(D2006, D2036): 레일.블루 조회값(data/itx_deadhead_railblue_20261214.csv). 용산 출발, 모든 역과 청량리 통과.
 - 화물은 2025 계획 기록뿐이라(2026 유효성 미확인) 넣지 않는다.
 """
 import csv
@@ -19,10 +20,11 @@ import openpyxl
 
 import target  # noqa: F401
 from rail_dispatch.config import VEHICLES
-from rail_dispatch.io import clock
+from rail_dispatch.io import clock, seconds
 from rail_dispatch.track import load_track
 
 RAILBLUE = Path(__file__).parent / "data" / "ktx_railblue_20261214.csv"
+DEADHEAD = Path(__file__).parent / "data" / "itx_deadhead_railblue_20261214.csv"
 # 레일.블루 KTX-이음 서울 출발 기준 소요 시간(초): 용산~왕십리 통과, 청량리 도착(821 외 17편 공통)
 RAILBLUE_OFFSETS = {"YS": 330, "IC": 495, "SB": 570, "HN": 690, "OS": 765, "EB": 870, "WS": 960, "CR": 1140}
 SOURCE = Path(__file__).resolve().parents[2] / "과제연구" / "rail_observation" / "report" / "용산청량리_열차시간표_20261202.xlsx"
@@ -107,9 +109,16 @@ def suin(sheet):
   return rows
 
 
+def deadhead():
+  # ITX-청춘 회송: 용산 출발, 청량리 통과(scheduled_arrival = 청량리 통과 시각)다.
+  with DEADHEAD.open(encoding="utf-8-sig") as stream:
+    return [dict(train_id=r["train"], train_type="ITX_DEAD", scheduled_departure=seconds(r["YS"]), scheduled_arrival=seconds(r["CR"]),
+                 origin="YS-TERM", stops=[], times={c: seconds(r[c]) for c in CODES[1:-1]}) for r in csv.DictReader(stream)]
+
+
 def main():
   book = openpyxl.load_workbook(SOURCE, read_only=True, data_only=True)
-  rows = sb_loops(couple(main_line(book["평일_용산→청량리"])) + suin(book["수인분당_왕십리청량리"]))
+  rows = sb_loops(couple(main_line(book["평일_용산→청량리"])) + deadhead() + suin(book["수인분당_왕십리청량리"]))
   rows.sort(key=lambda r: (r["scheduled_departure"], r["train_id"]))
   out = Path(__file__).parent / "data" / "real_weekday_dn.csv"
   with out.open("w", encoding="utf-8-sig", newline="") as stream:
