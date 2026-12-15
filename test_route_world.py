@@ -286,6 +286,20 @@ class TrackUseTests(unittest.TestCase):
     k = run_pair(0).trains["K"]
     self.assertGreater(k.arrived - k.service.arrival, 30)
 
+  def test_loop_waits_for_yield_train(self):
+    # 기본안: 대피선 열차는 먼저 보내기로 한 열차(sb_yield)가 늦어도 서빙고를 지날 때까지 기다린다.
+    def run_pair(yield_to):
+      g = service("G", dep=100, loop=True, loop_wait_s=180, yield_to=yield_to)
+      world = World([g, service("K", "KTX", dep=310, delay=240)], CONFIG)
+      finish(world)
+      return world.trains["G"], world.trains["K"]
+    g, k = run_pair(("K",))
+    self.assertLess(k.arrived, g.arrived)
+    self.assertGreater(g.arrived - g.service.arrival, 30)
+    g, k = run_pair(())
+    self.assertLess(g.arrived, k.arrived)
+    self.assertLessEqual(abs(g.arrived - g.service.arrival), 10)
+
   def test_cheongnyangni_platforms_are_independent(self):
     # 4번선에 경의중앙이 서 있어도 KTX는 3번선으로 들어간다. 같은 4번선은 앞 열차가 비울 때까지 기다린다.
     g = service("G", dep=100, terminal_dwell_s=600)
@@ -537,6 +551,14 @@ class InputTests(unittest.TestCase):
         path = self.write(folder, "train_id,train_type,scheduled_departure,scheduled_arrival,origin,stops,sb_loop,platform,sb_wait_s\n" + row + "\n")
         with self.assertRaises(ValueError):
           load_timetable(path, VEHICLES, CONFIG)
+    with tempfile.TemporaryDirectory() as folder:
+      path = self.write(folder, "train_id,train_type,scheduled_departure,scheduled_arrival,sb_loop,sb_yield\n"
+                                "G,GYEONGUI,08:00,08:20,1,K1 K2\n")
+      self.assertEqual(load_timetable(path, VEHICLES, CONFIG)[0].yield_to, ("K1", "K2"))
+      path = self.write(folder, "train_id,train_type,scheduled_departure,scheduled_arrival,sb_loop,sb_yield\n"
+                                "G,GYEONGUI,08:00,08:20,0,K1\n")
+      with self.assertRaises(ValueError):
+        load_timetable(path, VEHICLES, CONFIG)
 
 
 if __name__ == "__main__":

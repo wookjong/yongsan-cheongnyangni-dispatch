@@ -7,7 +7,8 @@
   18편 모두 조회했다(821만 이촌~응봉이 느림). 파일에 없는 편은 공통 소요 시간(RAILBLUE_OFFSETS)을 쓴다.
   금토일 운행 열차와 청량리 출발 열차는 뺀다. 시각이 같은 두 편(KTX-이음 병결 운행, 예: 705·807)은 길이 2배인 한 열차로 합친다.
 - 수인분당: 청량리까지 가는 열차만(왕십리 출발 -> 청량리 도착).
-- 서빙고: 경의중앙이 서 있는 동안 다른 열차가 서빙고를 지나가면 대피선(sb_loop=1)을 쓴다고 본다.
+- 서빙고: 경의중앙이 서 있는 동안(도착~출발) 다른 열차가 서빙고를 지나가면 대피선(sb_loop=1)에서 그 열차(sb_yield)를
+  먼저 보낸다고 본다. 대피선 대기(sb_wait_s)는 서빙고 정차시간에서 보통 정차시간을 뺀 값이다.
 - 화물은 2025 계획 기록뿐이라(2026 유효성 미확인) 넣지 않는다.
 """
 import csv
@@ -19,6 +20,7 @@ import openpyxl
 import target  # noqa: F401
 from rail_dispatch.config import VEHICLES
 from rail_dispatch.io import clock
+from rail_dispatch.track import load_track
 
 RAILBLUE = Path(__file__).parent / "data" / "ktx_railblue_20261214.csv"
 # 레일.블루 KTX-이음 서울 출발 기준 소요 시간(초): 용산~왕십리 통과, 청량리 도착(821 외 17편 공통)
@@ -66,11 +68,18 @@ def main_line(sheet):
     rows.append(dict(train_id=ident, train_type=kind, scheduled_departure=dep["YS"], scheduled_arrival=arr["CR"],
                      origin="YS-TERM" if kind == "ITX" else "YS-GJ-DN", stops=stops,
                      times={c: dep[c] for c in mid if dep[c] is not None}, sb=(arr["SB"], dep["SB"])))
-  # 경의중앙이 서빙고에 서 있는 동안(도착~출발) 다른 열차가 서빙고를 지나가면 대피선을 쓴다.
-  passing = [r["times"].get("SB") for r in rows if "SB" not in r["stops"]]
+  return rows
+
+
+def sb_loops(rows):
+  # 경의중앙이 서빙고에 서 있는 동안 서빙고를 지나가는 열차가 있으면 대피선에서 그 열차를 먼저 보낸다(합친 KTX 이름으로).
+  dwell = load_track()["services"]["GYEONGUI"]["dwell_s"]
+  passing = [(r["times"]["SB"], r["train_id"]) for r in rows if "SB" not in r["stops"] and "SB" in r["times"]]
   for row in rows:
-    if row["train_type"] == "GYEONGUI" and row["sb"][0] is not None:
-      row["loop"] = any(t is not None and row["sb"][0] <= t <= row["sb"][1] for t in passing)
+    arr, dep = row.get("sb", (None, None))
+    if row["train_type"] == "GYEONGUI" and arr is not None:
+      row["yield"] = [ident for at, ident in passing if arr <= at <= dep]
+      row["wait"] = max(0, dep - arr - dwell) if row["yield"] else 0
   return rows
 
 
@@ -100,15 +109,15 @@ def suin(sheet):
 
 def main():
   book = openpyxl.load_workbook(SOURCE, read_only=True, data_only=True)
-  rows = couple(main_line(book["평일_용산→청량리"])) + suin(book["수인분당_왕십리청량리"])
+  rows = sb_loops(couple(main_line(book["평일_용산→청량리"])) + suin(book["수인분당_왕십리청량리"]))
   rows.sort(key=lambda r: (r["scheduled_departure"], r["train_id"]))
   out = Path(__file__).parent / "data" / "real_weekday_dn.csv"
   with out.open("w", encoding="utf-8-sig", newline="") as stream:
     writer = csv.writer(stream)
-    writer.writerow(["train_id", "train_type", "scheduled_departure", "scheduled_arrival", "origin", "stops", "sb_loop", "times", "length_m"])
+    writer.writerow(["train_id", "train_type", "scheduled_departure", "scheduled_arrival", "origin", "stops", "sb_loop", "sb_wait_s", "sb_yield", "times", "length_m"])
     for r in rows:
       writer.writerow([r["train_id"], r["train_type"], clock(r["scheduled_departure"]), clock(r["scheduled_arrival"]),
-                       r["origin"], " ".join(r["stops"]) or "-", int(r.get("loop", False)),
+                       r["origin"], " ".join(r["stops"]) or "-", int(bool(r.get("yield"))), r.get("wait") or "", " ".join(r.get("yield", [])),
                        " ".join(f"{c}={clock(t)}" for c, t in r["times"].items()), r.get("length_m", "")])
   print(out, len(rows))
 
