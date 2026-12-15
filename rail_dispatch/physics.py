@@ -512,7 +512,9 @@ class World:
     # recovery_speed_kmh와 지금 달리는 시간표 구간의 시간표 속도 중 큰 값이다(역마다 배정 시간이 달라 구간별로 본다).
     c = self.config
     cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)
-    floor = 0 if c.observed_recovery else c.recovery_speed_kmh
+    # 실측 보정(observed_recovery)은 역 사이 구간에만 쓴다. 진입점(용산) 앞 접근 선로에는 시간표 구간이 없어
+    # 첫 구간(용산->이촌) 속도를 쓰면 서울역 화물·KTX가 용산에 늦게 들어간다.
+    floor = 0 if c.observed_recovery and train.x >= 0 else c.recovery_speed_kmh
     return min(cap, max(floor, self.planned_speed(train) * 3.6))
 
   def schedule_speed(self, train):
