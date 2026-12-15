@@ -71,6 +71,7 @@ class Path:
   through: bool  # 청량리를 서지 않고 지나가는 열차(화물)
   terminal_s: float  # 청량리 정차 + 회차 시간
   ids: frozenset
+  slow: tuple = ()  # 운전 목표 서행 구간 (시작 x, 끝 x, km/h)
 
   def legs(self, x, next_stop, end=None):
     # x에서 남은 정차 위치까지의 구간 거리 목록이다. 마지막은 end(기본 청량리)까지다.
@@ -81,6 +82,10 @@ class Path:
   def dwell_before(self, next_stop, end):
     # end 앞에 남은 중간역 정차시간의 합이다.
     return sum(d for s, d in zip(self.stops[next_stop:], self.dwells[next_stop:]) if s < end - 1e-6)
+
+  def slow_time(self, x, end, speed):
+    # x~end 안의 서행 구간을 speed(m/s) 대신 그 속도로 달려 더 걸리는 시간이다.
+    return sum(max(0.0, min(end, hi) - max(x, lo)) * (3.6 / kmh - 1 / speed) for lo, hi, kmh in self.slow if speed * 3.6 > kmh)
 
   def depart_time(self, x):
     # 정차 위치 x의 예정 출발시각이다. 시각이 없으면 -inf(정차시간만 지키면 떠난다).
@@ -182,8 +187,10 @@ class World:
                          if c in route.stops and offset < route.stops[c] < route.stops[end]))
     info = t["turnbacks"].get(platform) or t["terminal"]["platforms"][platform]
     terminal = 0 if through else s.terminal_dwell_s + info.get("turn_s", 0)
+    slow = tuple((route.stops[z["station"]] - offset, route.stops[z["station"]] - offset + z["length_m"], z["kmh"])
+                 for z in t.get("slow_zones", ()) if s.kind in z["kinds"] and route.stops.get(z["station"], -1) >= offset)
     return Path(route, offset, merge, stops, dwells, timed, route.stops[end] - offset,
-                route.length_m - offset, through, terminal, frozenset(x.id for x in route.segments))
+                route.length_m - offset, through, terminal, frozenset(x.id for x in route.segments), slow)
 
   def start_speed(self, service):
     # 접근 선로 시작 속도(km/h)다. 서울역처럼 정해져 있으면 그 값, 없으면 열차의 통과 속도다.
@@ -414,7 +421,7 @@ class World:
     cruise = sum(legs) / speed
     acceleration_loss = max(0, speed - v) ** 2 / (2 * a * speed) + n * speed / (2 * a)
     braking_loss = (n + (not path.through)) * speed / (2 * b)
-    return cruise + acceleration_loss + braking_loss + sum(path.dwells[nxt:]) + held
+    return cruise + acceleration_loss + braking_loss + sum(path.dwells[nxt:]) + held + path.slow_time(x, path.arrival_x, speed)
 
   def minimum_time(self, train, speed_kmh=None, end=None, entry=False):
     """최고속도(또는 speed_kmh)까지 가속 -> 순항 -> 정지 제동을 남은 정차역마다 반복해 가장 빨리 달리는 시간이다.
@@ -435,7 +442,7 @@ class World:
       last = i == len(legs) - 1
       total += leg_time(d, v0, cap, a, b, brake=not last or (stop and not (path.through and end == path.arrival_x)))
       v0 = 0.0
-    return total
+    return total + path.slow_time(x, end, cap)
 
   @staticmethod
   def cruise_speed(d, v0, left, a, b, n=0):
@@ -559,6 +566,11 @@ class World:
       target = min(target, slow_cap)
     if train.stop_remaining > EPS:
       target = 0
+    # 서행 구간 안에서는 그 속도, 앞에서는 구간 시작에서 그 속도가 되게 줄인다.
+    for start, end, kmh in self.paths[train.id].slow:
+      if train.x < end:
+        gap = max(0.0, start - train.x)
+        target = min(target, 3.6 * math.sqrt((kmh / 3.6) ** 2 + 2 * train.service.vehicle.braking_mps2 * gap))
     return max(0, min(target, cap))
 
   def proposed_motion(self, train, authority, target):

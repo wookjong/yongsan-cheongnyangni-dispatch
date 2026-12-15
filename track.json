@@ -47,6 +47,10 @@
     "through": {"FREIGHT": "CR-3", "ITX_DEAD": "CR-3"}
   },
 
+  "slow_zones": [
+    {"station": "YS", "length_m": 800, "kmh": 30, "kinds": ["GYEONGUI", "ITX", "ITX_DEAD"],
+     "note": "용산에서 출발하는 열차의 운전 목표속도(sim v4.24 경험값). 실측 12/07~12/15 용산->이촌에서 늦은 열차도 회복하지 못함. 통과하는 KTX는 레일.블루 시각에 이미 맞아 제외"}
+  ],
   "turnbacks": {
     "note": "왕십리 수인분당 반복선(회차). 들어가 회차시간 동안 점유한 뒤 제거한다. 상행으로 나가는 진로(TB_OUT)는 모델 밖",
     "WS-TB1": {"station": "WS", "junction": "J_WS:TB1_IN", "turn_s": 180},
