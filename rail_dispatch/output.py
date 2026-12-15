@@ -4,6 +4,7 @@ import os
 import sys
 from pathlib import Path
 from .io import clock
+from .config import effective_weight
 
 
 class Terminal:
@@ -63,7 +64,10 @@ def summary(world, scheduler):
   rows = []
   for train in world.trains.values():
     s = train.service
+    lateness = 0.0 if train.arrived is None else train.arrived - s.arrival
+    weighted_priority = effective_weight(s.weight, lateness, world.config.quadratic_weight_scale_s)
     rows.append({"train_id": train.id, "train_type": s.kind, "weight": s.weight,
+                 "effective_weight": weighted_priority,
                  "scheduled_departure": clock(s.departure), "scheduled_arrival": clock(s.arrival),
                  "actual_departure": clock(train.entered), "actual_arrival": clock(train.arrived),
                  "scheduled_departure_s": s.departure, "scheduled_arrival_s": s.arrival,
@@ -77,8 +81,9 @@ def summary(world, scheduler):
     if row["departure_deviation_s"] is not None and row["arrival_deviation_s"] is not None:
       dep, arr = row["departure_deviation_s"], row["arrival_deviation_s"]
       unweighted += abs(dep) + abs(arr) + row["station_deviation_s"]
-      weighted += row["weight"] * (world.config.entry_weight * abs(dep) + world.config.arrival_weight * abs(arr)
-                                   + world.config.station_weight * row["station_deviation_s"])
+      weight = effective_weight(row["weight"], arr, world.config.quadratic_weight_scale_s)
+      weighted += weight * (world.config.entry_weight * abs(dep) + world.config.arrival_weight * abs(arr)
+                            + world.config.station_weight * row["station_deviation_s"])
       delay += max(0, arr)
   missed = [i["event_id"] for i in world.incidents if i["event_id"] not in world.triggered]
   return rows, {"policy": scheduler.policy, "train_count": len(rows),
@@ -88,7 +93,7 @@ def summary(world, scheduler):
                 "rollouts": scheduler.evaluations, "rejected_rollouts": scheduler.rejected,
                 "search_wall_s": sum(h["wall_s"] for h in scheduler.history),
                 "deviations": {kind: sum(d["kind"] == kind for d in scheduler.deviations)
-                               for kind in ("order", "hold", "speed")},
+                               for kind in ("order", "hold", "speed", "overtake")},
                 "simulation_steps": world.step_count, "safety_checks": world.audit_count,
                 "safety_violations": 0, "untriggered_incidents": missed,
                 "entry_order": world.entry_sequence}

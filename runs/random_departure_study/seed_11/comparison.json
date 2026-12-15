@@ -1,0 +1,73 @@
+{
+  "without_overtaking": {
+    "policy": "beam",
+    "train_count": 5,
+    "completed": 5,
+    "weighted_time_deviation": 57412.31574596214,
+    "unweighted_time_deviation_s": 3801.1675089774726,
+    "total_arrival_lateness_s": 245.40832657889405,
+    "searches": 53,
+    "rollouts": 1126,
+    "rejected_rollouts": 0,
+    "search_wall_s": 13.423533900007897,
+    "deviations": {
+      "order": 0,
+      "hold": 0,
+      "speed": 29,
+      "overtake": 0
+    },
+    "simulation_steps": 2313,
+    "safety_checks": 6386,
+    "safety_violations": 0,
+    "untriggered_incidents": [],
+    "entry_order": [
+      "G00",
+      "G01",
+      "K00",
+      "G02",
+      "G03"
+    ],
+    "wall_s": 13.759802600001422
+  },
+  "with_overtaking": {
+    "policy": "beam",
+    "train_count": 5,
+    "completed": 5,
+    "weighted_time_deviation": 3484.7492841758954,
+    "unweighted_time_deviation_s": 2132.7591823985786,
+    "total_arrival_lateness_s": 3.408326578894048,
+    "searches": 47,
+    "rollouts": 944,
+    "rejected_rollouts": 4,
+    "search_wall_s": 10.525069699993765,
+    "deviations": {
+      "order": 0,
+      "hold": 0,
+      "speed": 17,
+      "overtake": 1
+    },
+    "simulation_steps": 2308,
+    "safety_checks": 6226,
+    "safety_violations": 0,
+    "untriggered_incidents": [],
+    "entry_order": [
+      "G00",
+      "G01",
+      "K00",
+      "G02",
+      "G03"
+    ],
+    "wall_s": 10.834830799998599
+  },
+  "propagation": {
+    "without_overtaking": {
+      "arrival_delay_beyond_departure_input_s": 0.0,
+      "weighted_arrival_delay_beyond_departure_input": 0.0
+    },
+    "with_overtaking": {
+      "arrival_delay_beyond_departure_input_s": 0.0,
+      "weighted_arrival_delay_beyond_departure_input": 0.0
+    }
+  },
+  "selected": "with_overtaking"
+}

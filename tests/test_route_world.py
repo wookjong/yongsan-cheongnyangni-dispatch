@@ -13,8 +13,9 @@ from rail_dispatch.physics import World
 
 if not hasattr(World, "make_path"):
   raise unittest.SkipTest("용산->청량리 모델이 아닌 구현 폴더")
-from rail_dispatch.cli import run, random_comparison, random_events
-from rail_dispatch.config import Config, VEHICLES
+from rail_dispatch.cli import (run, random_comparison, random_departure_comparison,
+                               random_departure_services, random_events)
+from rail_dispatch.config import Config, VEHICLES, effective_weight
 from rail_dispatch.io import Service, load_timetable
 from rail_dispatch.physics import Unsafe
 from rail_dispatch.search import Plan, Scheduler
@@ -477,6 +478,29 @@ class SearchTests(unittest.TestCase):
     clone.tokens["YS"] = "A"
     self.assertEqual((world.trains["A"].x, world.tokens), (0, {}))
 
+  def test_overtaking_candidate_uses_existing_loop_when_follower_is_blocked(self):
+    world = World([service("G", dep=100), service("K", "KTX", dep=220, slack=-200)],
+                  replace(CONFIG, allow_reorder=False))
+    for _ in range(600):
+      world.prepare()
+      world.advance()
+      if world.trains["K"].blocked:
+        break
+    self.assertTrue(world.trains["K"].blocked)
+    scheduler = Scheduler(world.config)
+    plan = Plan(list(world.order), dict(world.gates), dict(world.modes),
+                loops={i: t.service.loop for i, t in world.trains.items()},
+                loop_waits={i: t.service.loop_wait_s for i, t in world.trains.items()})
+    candidates = scheduler.overtaking_candidates(world, plan, set(world.trains))
+    self.assertEqual(len(candidates), 1)
+    self.assertTrue(candidates[0].loops["G"])
+    self.assertIsNone(scheduler.predict(world, candidates[0], set(world.trains))[1])
+
+  def test_quadratic_time_weight_increases_with_lateness(self):
+    self.assertEqual(effective_weight(2, 0, 60), 2)
+    self.assertEqual(effective_weight(2, 60, 60), 4)
+    self.assertEqual(effective_weight(2, 120, 60), 10)
+
   def test_terminal_cost_includes_full_route(self):
     world = World([service()], CONFIG)
     scheduler = Scheduler(world.config)
@@ -529,6 +553,17 @@ class SearchTests(unittest.TestCase):
           self.assertLessEqual(h["cost"], h["incumbent_cost"] + 1e-5)
       self.assertTrue((Path(folder) / "search.jsonl").exists())
 
+  def test_beam_selects_beneficial_dynamic_overtake(self):
+    services = [service("G", dep=100), service("K", "KTX", dep=220, slack=-200)]
+    config = Config(beam_width=2, departure_window_s=5, min_update_s=15, max_update_s=30,
+                    allow_reorder=False, workers=1)
+    with tempfile.TemporaryDirectory() as folder:
+      world, scheduler, totals = run(services, config, [], folder, "beam", "quiet")
+    self.assertTrue(any(d["kind"] == "overtake" for d in scheduler.deviations))
+    self.assertEqual(world.entry_sequence, ["G", "K"])
+    self.assertLess(world.trains["K"].arrived, world.trains["G"].arrived)
+    self.assertEqual(totals["safety_violations"], 0)
+
 
 class PolicyTests(unittest.TestCase):
   # 피드백 반영분(FCFS = 기본 정책, Beam은 지연 감지 시 재탐색, 무작위 지연 비교)이 전체 구간에서도 성립하는지 본다.
@@ -570,6 +605,21 @@ class PolicyTests(unittest.TestCase):
       result = random_comparison(services, SMALL_BEAM, [1], 1, folder)
       self.assertEqual(result["seeds"], [1])
       self.assertTrue((Path(folder) / "random_comparison.csv").exists())
+
+  def test_random_departures_are_reproducible_and_truncated(self):
+    services = [service("A"), service("K", "KTX", dep=300)]
+    sample = random_departure_services(services, CONFIG, 21)
+    self.assertEqual(sample, random_departure_services(services, CONFIG, 21))
+    self.assertEqual(len(sample), len(services))
+    self.assertTrue(all(0 <= s.departure_delay_s <= CONFIG.random_departure_max_s for s in sample))
+
+  def test_random_departure_comparison_reports_overtaking_choice(self):
+    services = [service("A"), service("K", "KTX", dep=300)]
+    with tempfile.TemporaryDirectory() as folder:
+      result = random_departure_comparison(services, SMALL_BEAM, [3], folder)
+      self.assertEqual(result["seeds"], [3])
+      self.assertEqual(result["trains_per_seed"], 2)
+      self.assertTrue((Path(folder) / "random_departure_comparison.csv").exists())
 
 
 class InputTests(unittest.TestCase):

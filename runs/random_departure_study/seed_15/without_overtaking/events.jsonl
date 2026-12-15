@@ -1,0 +1,560 @@
+{"time_s": 25366.169, "event": "APPROACH", "train_id": "G00"}
+{"time_s": 25366.169, "event": "REPLAN", "train_id": "", "cost": 12278.151502475874, "evaluations": 11, "reasons": ["APPROACH", "DELAY_DETECTED", "LOOKAHEAD_NEW_TRAIN", "MAX_UPDATE_INTERVAL", "PLAN_DUE"]}
+{"time_s": 25366.169, "event": "MERGE_COMMIT", "train_id": "G00"}
+{"time_s": 25366.169, "event": "ENTRY", "train_id": "G00", "actual_time_s": 25366.168564252825}
+{"time_s": 25391.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "YS-GJ-DN"}
+{"time_s": 25403.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "J_YS:GJ>DN"}
+{"time_s": 25426.169, "event": "REPLAN", "train_id": "", "cost": 676.9936496182454, "evaluations": 4, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 25427.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "YS>IC:B01"}
+{"time_s": 25451.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "YS>IC:B02"}
+{"time_s": 25460.169, "event": "REPLAN", "train_id": "", "cost": 12631.602182022109, "evaluations": 17, "reasons": ["LOOKAHEAD_NEW_TRAIN"]}
+{"time_s": 25473.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "YS>IC:B03"}
+{"time_s": 25489.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "YS>IC:B04"}
+{"time_s": 25505.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "YS>IC:B05"}
+{"time_s": 25520.169, "event": "REPLAN", "train_id": "", "cost": 1082.7951147954213, "evaluations": 17, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 25521.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "YS>IC:B06"}
+{"time_s": 25532.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "YS>IC:B07"}
+{"time_s": 25546.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "YS>IC:B08"}
+{"time_s": 25554.169, "event": "STOP", "train_id": "G00", "position_m": 1900.0}
+{"time_s": 25580.169, "event": "REPLAN", "train_id": "", "cost": 1082.8050728929652, "evaluations": 17, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 25605.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "IC-DN"}
+{"time_s": 25615.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "IC>SB:B01"}
+{"time_s": 25623.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "IC>SB:B02"}
+{"time_s": 25631.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "IC>SB:B03"}
+{"time_s": 25639.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "IC>SB:B04"}
+{"time_s": 25640.169, "event": "REPLAN", "train_id": "", "cost": 1083.5380450078674, "evaluations": 17, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 25647.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "IC>SB:B05"}
+{"time_s": 25647.169, "event": "APPROACH", "train_id": "K00"}
+{"time_s": 25655.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "IC>SB:B06"}
+{"time_s": 25664.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "IC>SB:B07"}
+{"time_s": 25670.169, "event": "REPLAN", "train_id": "", "cost": 12922.982881766726, "evaluations": 31, "reasons": ["APPROACH", "DELAY_DETECTED", "LOOKAHEAD_NEW_TRAIN"]}
+{"time_s": 25672.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "J_SB:DN_ENTRY"}
+{"time_s": 25680.169, "event": "STOP", "train_id": "G00", "position_m": 3600.0}
+{"time_s": 25687.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B01"}
+{"time_s": 25703.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B02"}
+{"time_s": 25719.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B03"}
+{"time_s": 25721.169, "event": "APPROACH", "train_id": "G01"}
+{"time_s": 25721.169, "event": "REPLAN", "train_id": "", "cost": 16395.51780968874, "evaluations": 32, "reasons": ["APPROACH", "PLAN_DUE"]}
+{"time_s": 25721.169, "event": "MERGE_COMMIT", "train_id": "G01"}
+{"time_s": 25721.169, "event": "ENTRY", "train_id": "G01", "actual_time_s": 25721.168564252825}
+{"time_s": 25732.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "SB-DN-MAIN"}
+{"time_s": 25735.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B04"}
+{"time_s": 25740.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "J_SB:DN_EXIT"}
+{"time_s": 25746.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "YS-GJ-DN"}
+{"time_s": 25751.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B05"}
+{"time_s": 25756.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "SB>HN:B01"}
+{"time_s": 25758.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "J_YS:GJ>DN"}
+{"time_s": 25767.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B06"}
+{"time_s": 25772.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "SB>HN:B02"}
+{"time_s": 25781.169, "event": "REPLAN", "train_id": "", "cost": 12877.663651557645, "evaluations": 23, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 25782.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "YS>IC:B01"}
+{"time_s": 25783.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B07"}
+{"time_s": 25787.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "SB>HN:B03"}
+{"time_s": 25796.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "SB>HN:B04"}
+{"time_s": 25798.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B08"}
+{"time_s": 25804.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "SB>HN:B05"}
+{"time_s": 25806.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "YS>IC:B02"}
+{"time_s": 25812.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "SB>HN:B06"}
+{"time_s": 25814.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B09"}
+{"time_s": 25820.169, "event": "REPLAN", "train_id": "", "cost": 24385.066784616247, "evaluations": 39, "reasons": ["DELAY_DETECTED", "LOOKAHEAD_NEW_TRAIN"]}
+{"time_s": 25821.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "SB>HN:B07"}
+{"time_s": 25828.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "YS>IC:B03"}
+{"time_s": 25830.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B10"}
+{"time_s": 25834.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "SB>HN:B08"}
+{"time_s": 25842.169, "event": "STOP", "train_id": "G00", "position_m": 5500.0}
+{"time_s": 25844.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "YS>IC:B04"}
+{"time_s": 25846.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B11"}
+{"time_s": 25860.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "YS>IC:B05"}
+{"time_s": 25862.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B12"}
+{"time_s": 25876.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "YS>IC:B06"}
+{"time_s": 25878.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B13"}
+{"time_s": 25880.169, "event": "REPLAN", "train_id": "", "cost": 17907.816576095374, "evaluations": 45, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 25892.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "YS>IC:B07"}
+{"time_s": 25894.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "HN-DN"}
+{"time_s": 25894.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B14"}
+{"time_s": 25904.169, "event": "MERGE_COMMIT", "train_id": "K00"}
+{"time_s": 25909.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "YS>IC:B08"}
+{"time_s": 25910.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "HN>OS:B01"}
+{"time_s": 25910.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B15"}
+{"time_s": 25917.169, "event": "STOP", "train_id": "G01", "position_m": 1900.0}
+{"time_s": 25926.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "HN>OS:B02"}
+{"time_s": 25926.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "seoul>A:B16"}
+{"time_s": 25929.169, "event": "ENTRY", "train_id": "K00", "actual_time_s": 25929.755383472326}
+{"time_s": 25940.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "YS-KTX"}
+{"time_s": 25940.169, "event": "REPLAN", "train_id": "", "cost": 15412.382580841877, "evaluations": 29, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 25942.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "HN>OS:B03"}
+{"time_s": 25946.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "J_YS:KTX>DN"}
+{"time_s": 25953.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "HN>OS:B04"}
+{"time_s": 25961.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "HN>OS:B05"}
+{"time_s": 25967.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "YS>IC:B01"}
+{"time_s": 25968.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "IC-DN"}
+{"time_s": 25969.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "HN>OS:B06"}
+{"time_s": 25980.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "IC>SB:B01"}
+{"time_s": 25981.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "YS>IC:B02"}
+{"time_s": 25982.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "HN>OS:B07"}
+{"time_s": 25990.169, "event": "STOP", "train_id": "G00", "position_m": 7100.0}
+{"time_s": 26000.169, "event": "REPLAN", "train_id": "", "cost": 16220.129307554185, "evaluations": 29, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 26013.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "YS>IC:B03"}
+{"time_s": 26027.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "YS>IC:B04"}
+{"time_s": 26030.169, "event": "REPLAN", "train_id": "", "cost": 55294.04563778108, "evaluations": 29, "reasons": ["DELAY_DETECTED"]}
+{"time_s": 26032.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "IC>SB:B02"}
+{"time_s": 26037.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "YS>IC:B05"}
+{"time_s": 26041.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "OS-DN"}
+{"time_s": 26045.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "YS>IC:B06"}
+{"time_s": 26049.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "IC>SB:B03"}
+{"time_s": 26051.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "OS>EB:B01"}
+{"time_s": 26053.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "YS>IC:B07"}
+{"time_s": 26059.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "OS>EB:B02"}
+{"time_s": 26061.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "YS>IC:B08"}
+{"time_s": 26063.169, "event": "APPROACH", "train_id": "G02"}
+{"time_s": 26063.169, "event": "REPLAN", "train_id": "", "cost": 15297.661612250266, "evaluations": 30, "reasons": ["APPROACH", "PLAN_DUE"]}
+{"time_s": 26063.169, "event": "MERGE_COMMIT", "train_id": "G02"}
+{"time_s": 26063.169, "event": "ENTRY", "train_id": "G02", "actual_time_s": 26063.168564252825}
+{"time_s": 26065.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "IC>SB:B04"}
+{"time_s": 26067.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "OS>EB:B03"}
+{"time_s": 26069.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "IC-DN"}
+{"time_s": 26075.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "OS>EB:B04"}
+{"time_s": 26076.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26077.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "IC>SB:B01"}
+{"time_s": 26081.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "IC>SB:B05"}
+{"time_s": 26083.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "OS>EB:B05"}
+{"time_s": 26083.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26085.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26086.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "IC>SB:B02"}
+{"time_s": 26090.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "YS-TERM"}
+{"time_s": 26091.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "OS>EB:B06"}
+{"time_s": 26093.169, "event": "REPLAN", "train_id": "", "cost": 5573.75304526465, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26095.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "IC>SB:B03"}
+{"time_s": 26097.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "IC>SB:B06"}
+{"time_s": 26099.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26100.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "OS>EB:B07"}
+{"time_s": 26102.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "J_YS:TERM>DN"}
+{"time_s": 26103.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26106.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "IC>SB:B04"}
+{"time_s": 26113.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "IC>SB:B07"}
+{"time_s": 26115.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "OS>EB:B08"}
+{"time_s": 26115.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26119.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "IC>SB:B05"}
+{"time_s": 26120.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26121.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "J_SB:DN_ENTRY"}
+{"time_s": 26123.169, "event": "REPLAN", "train_id": "", "cost": 5539.929716765175, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26123.169, "event": "STOP", "train_id": "G00", "position_m": 8900.0}
+{"time_s": 26123.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26124.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26126.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "YS>IC:B01"}
+{"time_s": 26129.169, "event": "STOP", "train_id": "G01", "position_m": 3600.0}
+{"time_s": 26131.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "IC>SB:B06"}
+{"time_s": 26150.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "YS>IC:B02"}
+{"time_s": 26153.169, "event": "REPLAN", "train_id": "", "cost": 5490.249369650981, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26173.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "YS>IC:B03"}
+{"time_s": 26175.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "EB-DN"}
+{"time_s": 26181.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "SB-DN-MAIN"}
+{"time_s": 26183.169, "event": "REPLAN", "train_id": "", "cost": 18274.725475204465, "evaluations": 35, "reasons": ["DELAY_DETECTED", "LOOKAHEAD_NEW_TRAIN"]}
+{"time_s": 26183.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26186.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "YS>IC:B04"}
+{"time_s": 26189.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "J_SB:DN_EXIT"}
+{"time_s": 26191.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "EB>WS:B01"}
+{"time_s": 26196.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "IC>SB:B07"}
+{"time_s": 26196.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "YS>IC:B05"}
+{"time_s": 26204.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "YS>IC:B06"}
+{"time_s": 26205.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "SB>HN:B01"}
+{"time_s": 26206.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "J_SB:DN_ENTRY"}
+{"time_s": 26208.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "EB>WS:B02"}
+{"time_s": 26212.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "YS>IC:B07"}
+{"time_s": 26212.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26213.169, "event": "REPLAN", "train_id": "", "cost": 18234.364212182347, "evaluations": 35, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26218.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "SB-DN-MAIN"}
+{"time_s": 26220.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "YS>IC:B08"}
+{"time_s": 26221.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "SB>HN:B02"}
+{"time_s": 26223.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26224.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "EB>WS:B03"}
+{"time_s": 26226.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "J_SB:DN_EXIT"}
+{"time_s": 26228.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "IC-DN"}
+{"time_s": 26229.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26236.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "IC>SB:B01"}
+{"time_s": 26237.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "SB>HN:B03"}
+{"time_s": 26239.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26241.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "EB>WS:B04"}
+{"time_s": 26241.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "SB>HN:B01"}
+{"time_s": 26243.169, "event": "REPLAN", "train_id": "", "cost": 18108.42713126779, "evaluations": 35, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26244.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "IC>SB:B02"}
+{"time_s": 26245.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26252.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "IC>SB:B03"}
+{"time_s": 26253.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "SB>HN:B04"}
+{"time_s": 26255.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26257.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "EB>WS:B05"}
+{"time_s": 26257.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "SB>HN:B02"}
+{"time_s": 26260.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "IC>SB:B04"}
+{"time_s": 26261.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26268.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "IC>SB:B05"}
+{"time_s": 26269.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "SB>HN:B05"}
+{"time_s": 26271.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26273.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "SB>HN:B03"}
+{"time_s": 26273.169, "event": "REPLAN", "train_id": "", "cost": 18090.871298770377, "evaluations": 35, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26274.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "EB>WS:B06"}
+{"time_s": 26276.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "IC>SB:B06"}
+{"time_s": 26278.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26282.169, "event": "STOP", "train_id": "G00", "position_m": 10300.0}
+{"time_s": 26284.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "IC>SB:B07"}
+{"time_s": 26285.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "SB>HN:B06"}
+{"time_s": 26287.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26288.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "J_SB:DN_ENTRY"}
+{"time_s": 26289.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "SB>HN:B04"}
+{"time_s": 26294.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26296.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "SB-DN-MAIN"}
+{"time_s": 26300.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "J_SB:DN_EXIT"}
+{"time_s": 26301.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "SB>HN:B07"}
+{"time_s": 26303.169, "event": "REPLAN", "train_id": "", "cost": 17740.773180710203, "evaluations": 35, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26303.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26305.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "SB>HN:B05"}
+{"time_s": 26308.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "SB>HN:B01"}
+{"time_s": 26310.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26317.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "SB>HN:B08"}
+{"time_s": 26319.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26321.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "SB>HN:B06"}
+{"time_s": 26321.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "SB>HN:B02"}
+{"time_s": 26325.169, "event": "STOP", "train_id": "G01", "position_m": 5500.0}
+{"time_s": 26326.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26333.169, "event": "REPLAN", "train_id": "", "cost": 17737.338325216537, "evaluations": 35, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26334.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "WS-GJ-DN"}
+{"time_s": 26337.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "SB>HN:B03"}
+{"time_s": 26338.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "SB>HN:B07"}
+{"time_s": 26342.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "J_WS:GJ>DN"}
+{"time_s": 26359.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "WS>CR:B01"}
+{"time_s": 26375.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "WS>CR:B02"}
+{"time_s": 26377.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "HN-DN"}
+{"time_s": 26379.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26380.169, "event": "REPLAN", "train_id": "", "cost": 17773.057112357663, "evaluations": 35, "reasons": ["CONSTRAINT_CLEARED"]}
+{"time_s": 26391.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "WS>CR:B03"}
+{"time_s": 26393.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "HN>OS:B01"}
+{"time_s": 26393.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "SB>HN:B04"}
+{"time_s": 26402.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "SB>HN:B08"}
+{"time_s": 26405.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26408.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "WS>CR:B04"}
+{"time_s": 26409.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "HN>OS:B02"}
+{"time_s": 26409.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "SB>HN:B05"}
+{"time_s": 26410.169, "event": "REPLAN", "train_id": "", "cost": 178651.53224881025, "evaluations": 35, "reasons": ["CATCH_UP"]}
+{"time_s": 26411.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26416.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "HN-DN"}
+{"time_s": 26422.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "SB>HN:B06"}
+{"time_s": 26424.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "WS>CR:B05"}
+{"time_s": 26425.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "HN>OS:B03"}
+{"time_s": 26426.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26432.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "HN>OS:B01"}
+{"time_s": 26432.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "SB>HN:B07"}
+{"time_s": 26434.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26438.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26440.169, "event": "REPLAN", "train_id": "", "cost": 18266.892556795374, "evaluations": 35, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26441.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "WS>CR:B06"}
+{"time_s": 26441.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26442.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "HN>OS:B04"}
+{"time_s": 26442.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "SB>HN:B08"}
+{"time_s": 26444.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26448.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "HN>OS:B02"}
+{"time_s": 26448.169, "event": "APPROACH", "train_id": "G03"}
+{"time_s": 26448.169, "event": "MERGE_COMMIT", "train_id": "G03"}
+{"time_s": 26448.169, "event": "ENTRY", "train_id": "G03", "actual_time_s": 26448.168564252825}
+{"time_s": 26449.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26450.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26452.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "WS>CR:B07"}
+{"time_s": 26453.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "HN>OS:B05"}
+{"time_s": 26455.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "HN-DN"}
+{"time_s": 26455.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26455.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26460.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "HN>OS:B03"}
+{"time_s": 26460.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26461.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "WS>CR:B08"}
+{"time_s": 26461.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "HN>OS:B06"}
+{"time_s": 26462.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26463.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26467.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "HN>OS:B01"}
+{"time_s": 26467.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26469.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "WS>CR:B09"}
+{"time_s": 26470.169, "event": "REPLAN", "train_id": "", "cost": 6267.263975034375, "evaluations": 28, "reasons": ["APPROACH", "CATCH_UP", "CONSTRAINT_CLEARED", "PLAN_DUE"]}
+{"time_s": 26472.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "HN>OS:B04"}
+{"time_s": 26472.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26473.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "YS-GJ-DN"}
+{"time_s": 26474.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "HN>OS:B07"}
+{"time_s": 26478.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "WS>CR:B10"}
+{"time_s": 26482.169, "event": "STOP", "train_id": "G01", "position_m": 7100.0}
+{"time_s": 26484.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "HN>OS:B02"}
+{"time_s": 26485.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "J_YS:GJ>DN"}
+{"time_s": 26486.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "J_CR:DN>4"}
+{"time_s": 26494.169, "event": "ARRIVAL", "train_id": "G00", "actual_time_s": 26495.168564252825}
+{"time_s": 26500.169, "event": "REPLAN", "train_id": "", "cost": 6250.6206787157535, "evaluations": 22, "reasons": ["ARRIVAL", "CONSTRAINT_CLEARED"]}
+{"time_s": 26509.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "HN>OS:B05"}
+{"time_s": 26509.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "YS>IC:B01"}
+{"time_s": 26519.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "HN>OS:B03"}
+{"time_s": 26519.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26523.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26524.169, "event": "CLEAR", "train_id": "G00"}
+{"time_s": 26525.169, "event": "BLOCK_RELEASE", "train_id": "G00", "block": "CR-4"}
+{"time_s": 26529.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "HN>OS:B06"}
+{"time_s": 26530.169, "event": "REPLAN", "train_id": "", "cost": 19215.182328390743, "evaluations": 22, "reasons": ["CATCH_UP"]}
+{"time_s": 26531.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26533.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "YS>IC:B02"}
+{"time_s": 26534.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "OS-DN"}
+{"time_s": 26534.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "HN>OS:B04"}
+{"time_s": 26536.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26543.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26549.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26550.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "OS>EB:B01"}
+{"time_s": 26552.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26553.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "HN>OS:B05"}
+{"time_s": 26555.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "HN>OS:B07"}
+{"time_s": 26555.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "YS>IC:B03"}
+{"time_s": 26557.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26558.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26560.169, "event": "REPLAN", "train_id": "", "cost": 6844.143769904521, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26566.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "OS>EB:B02"}
+{"time_s": 26568.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26569.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "YS>IC:B04"}
+{"time_s": 26569.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26570.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "OS-DN"}
+{"time_s": 26572.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26574.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26575.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "HN>OS:B06"}
+{"time_s": 26578.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "YS>IC:B05"}
+{"time_s": 26582.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "OS>EB:B03"}
+{"time_s": 26584.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26586.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "OS>EB:B01"}
+{"time_s": 26586.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "YS>IC:B06"}
+{"time_s": 26590.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "HN>OS:B07"}
+{"time_s": 26590.169, "event": "REPLAN", "train_id": "", "cost": 10162.320294075636, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26591.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26594.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "YS>IC:B07"}
+{"time_s": 26598.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "OS>EB:B04"}
+{"time_s": 26599.169, "event": "STOP", "train_id": "G02", "position_m": 7100.0}
+{"time_s": 26600.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26602.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "OS>EB:B02"}
+{"time_s": 26607.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "YS>IC:B08"}
+{"time_s": 26607.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26614.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "OS>EB:B05"}
+{"time_s": 26615.169, "event": "STOP", "train_id": "G03", "position_m": 1900.0}
+{"time_s": 26616.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26618.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "OS>EB:B03"}
+{"time_s": 26620.169, "event": "REPLAN", "train_id": "", "cost": 15710.722011389977, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26623.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26628.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "OS>EB:B06"}
+{"time_s": 26630.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26633.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "OS>EB:B04"}
+{"time_s": 26636.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26637.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "OS>EB:B07"}
+{"time_s": 26639.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26643.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26645.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "OS>EB:B05"}
+{"time_s": 26650.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "OS>EB:B08"}
+{"time_s": 26650.169, "event": "REPLAN", "train_id": "", "cost": 14096.169009756877, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26652.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26658.169, "event": "STOP", "train_id": "G01", "position_m": 8900.0}
+{"time_s": 26662.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "OS>EB:B06"}
+{"time_s": 26680.169, "event": "REPLAN", "train_id": "", "cost": 28627.87639162766, "evaluations": 22, "reasons": ["CONSTRAINT_CLEARED"]}
+{"time_s": 26682.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "IC-DN"}
+{"time_s": 26685.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "OS-DN"}
+{"time_s": 26694.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26697.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "IC>SB:B01"}
+{"time_s": 26700.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "OS>EB:B07"}
+{"time_s": 26700.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "OS>EB:B01"}
+{"time_s": 26710.169, "event": "REPLAN", "train_id": "", "cost": 25137.673108159448, "evaluations": 22, "reasons": ["CATCH_UP"]}
+{"time_s": 26713.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "IC>SB:B02"}
+{"time_s": 26715.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "OS>EB:B02"}
+{"time_s": 26716.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "EB-DN"}
+{"time_s": 26718.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26723.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "IC>SB:B03"}
+{"time_s": 26726.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "OS>EB:B03"}
+{"time_s": 26731.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "IC>SB:B04"}
+{"time_s": 26732.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "EB>WS:B01"}
+{"time_s": 26734.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "OS>EB:B04"}
+{"time_s": 26735.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26739.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "IC>SB:B05"}
+{"time_s": 26740.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "OS>EB:B08"}
+{"time_s": 26740.169, "event": "REPLAN", "train_id": "", "cost": 35699.85249768511, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26742.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26743.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "OS>EB:B05"}
+{"time_s": 26744.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26745.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26747.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "IC>SB:B06"}
+{"time_s": 26749.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "EB>WS:B02"}
+{"time_s": 26751.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26752.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "OS>EB:B06"}
+{"time_s": 26755.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "EB-DN"}
+{"time_s": 26756.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26757.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "IC>SB:B07"}
+{"time_s": 26757.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26761.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26763.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "OS>EB:B07"}
+{"time_s": 26765.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "EB>WS:B03"}
+{"time_s": 26765.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "J_SB:DN_ENTRY"}
+{"time_s": 26767.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26770.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "EB>WS:B01"}
+{"time_s": 26770.169, "event": "REPLAN", "train_id": "", "cost": 53115.907718309485, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26772.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26773.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26773.169, "event": "STOP", "train_id": "G03", "position_m": 3600.0}
+{"time_s": 26776.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "OS>EB:B08"}
+{"time_s": 26777.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26782.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "EB>WS:B04"}
+{"time_s": 26784.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26785.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "EB>WS:B02"}
+{"time_s": 26787.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26791.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "EB-DN"}
+{"time_s": 26791.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26793.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26798.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "EB>WS:B05"}
+{"time_s": 26800.169, "event": "REPLAN", "train_id": "", "cost": 51025.28005675402, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26800.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26802.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "EB>WS:B03"}
+{"time_s": 26804.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26806.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "EB>WS:B01"}
+{"time_s": 26807.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26811.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26814.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "EB>WS:B06"}
+{"time_s": 26819.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "EB>WS:B04"}
+{"time_s": 26822.169, "event": "STOP", "train_id": "G01", "position_m": 10300.0}
+{"time_s": 26824.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "SB-DN-MAIN"}
+{"time_s": 26829.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "J_SB:DN_EXIT"}
+{"time_s": 26830.169, "event": "REPLAN", "train_id": "", "cost": 56046.82102437964, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26834.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "EB>WS:B02"}
+{"time_s": 26841.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "SB>HN:B01"}
+{"time_s": 26857.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "SB>HN:B02"}
+{"time_s": 26869.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26870.169, "event": "REPLAN", "train_id": "", "cost": 57379.32998288345, "evaluations": 22, "reasons": ["CATCH_UP"]}
+{"time_s": 26873.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "EB>WS:B05"}
+{"time_s": 26873.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "SB>HN:B03"}
+{"time_s": 26874.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "WS-GJ-DN"}
+{"time_s": 26876.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26877.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "EB>WS:B03"}
+{"time_s": 26879.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "J_WS:GJ>DN"}
+{"time_s": 26884.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "SB>HN:B04"}
+{"time_s": 26886.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26888.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "WS>CR:B01"}
+{"time_s": 26892.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "EB>WS:B06"}
+{"time_s": 26892.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "SB>HN:B05"}
+{"time_s": 26894.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26895.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "EB>WS:B04"}
+{"time_s": 26896.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "WS>CR:B02"}
+{"time_s": 26900.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "SB>HN:B06"}
+{"time_s": 26900.169, "event": "REPLAN", "train_id": "", "cost": 55638.545250729476, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26902.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26902.169, "event": "CATCH_UP", "train_id": "G02", "blocking_train": "K00"}
+{"time_s": 26903.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "WS-GJ-DN"}
+{"time_s": 26904.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "WS>CR:B03"}
+{"time_s": 26905.169, "event": "CONSTRAINT_CLEARED", "train_id": "G02"}
+{"time_s": 26906.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26908.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "J_WS:GJ>DN"}
+{"time_s": 26908.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "SB>HN:B07"}
+{"time_s": 26909.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26910.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "EB>WS:B05"}
+{"time_s": 26912.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "WS>CR:B04"}
+{"time_s": 26914.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26916.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "WS>CR:B01"}
+{"time_s": 26917.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26920.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "WS>CR:B05"}
+{"time_s": 26921.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "SB>HN:B08"}
+{"time_s": 26922.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26924.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "EB>WS:B06"}
+{"time_s": 26924.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26925.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "WS>CR:B02"}
+{"time_s": 26928.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "WS>CR:B06"}
+{"time_s": 26929.169, "event": "STOP", "train_id": "G03", "position_m": 5500.0}
+{"time_s": 26930.169, "event": "REPLAN", "train_id": "", "cost": 55980.747093852355, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26930.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26932.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26933.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "WS>CR:B03"}
+{"time_s": 26933.169, "event": "STOP", "train_id": "G02", "position_m": 10300.0}
+{"time_s": 26936.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "WS>CR:B07"}
+{"time_s": 26938.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26941.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26942.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "WS>CR:B04"}
+{"time_s": 26944.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "WS>CR:B08"}
+{"time_s": 26946.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26949.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26950.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "WS>CR:B05"}
+{"time_s": 26952.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "WS>CR:B09"}
+{"time_s": 26954.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26955.169, "event": "CATCH_UP", "train_id": "K00", "blocking_train": "G01"}
+{"time_s": 26958.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "WS>CR:B06"}
+{"time_s": 26960.169, "event": "REPLAN", "train_id": "", "cost": 55999.666406021664, "evaluations": 22, "reasons": ["CATCH_UP", "CONSTRAINT_CLEARED"]}
+{"time_s": 26961.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "WS>CR:B10"}
+{"time_s": 26968.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "WS>CR:B07"}
+{"time_s": 26969.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "J_CR:DN>4"}
+{"time_s": 26971.169, "event": "CONSTRAINT_CLEARED", "train_id": "K00"}
+{"time_s": 26977.169, "event": "ARRIVAL", "train_id": "G01", "actual_time_s": 26978.168564252825}
+{"time_s": 26980.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "WS>CR:B08"}
+{"time_s": 26986.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "WS>CR:B09"}
+{"time_s": 26990.169, "event": "REPLAN", "train_id": "", "cost": 55999.67628584222, "evaluations": 16, "reasons": ["ARRIVAL", "CONSTRAINT_CLEARED"]}
+{"time_s": 26991.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "J_CR:DN>3"}
+{"time_s": 27007.169, "event": "CLEAR", "train_id": "G01"}
+{"time_s": 27008.169, "event": "BLOCK_RELEASE", "train_id": "G01", "block": "CR-4"}
+{"time_s": 27010.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "HN-DN"}
+{"time_s": 27018.169, "event": "ARRIVAL", "train_id": "K00", "actual_time_s": 27019.168564252825}
+{"time_s": 27019.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "WS-GJ-DN"}
+{"time_s": 27020.169, "event": "REPLAN", "train_id": "", "cost": 56988.54817486603, "evaluations": 10, "reasons": ["ARRIVAL"]}
+{"time_s": 27026.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "J_WS:GJ>DN"}
+{"time_s": 27026.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "HN>OS:B01"}
+{"time_s": 27035.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "HN>OS:B02"}
+{"time_s": 27042.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "WS>CR:B01"}
+{"time_s": 27043.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "HN>OS:B03"}
+{"time_s": 27051.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "HN>OS:B04"}
+{"time_s": 27058.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "WS>CR:B02"}
+{"time_s": 27059.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "HN>OS:B05"}
+{"time_s": 27067.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "HN>OS:B06"}
+{"time_s": 27074.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "WS>CR:B03"}
+{"time_s": 27080.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "HN>OS:B07"}
+{"time_s": 27080.169, "event": "REPLAN", "train_id": "", "cost": 55587.60954548428, "evaluations": 10, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 27088.169, "event": "STOP", "train_id": "G03", "position_m": 7100.0}
+{"time_s": 27089.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "WS>CR:B04"}
+{"time_s": 27099.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "WS>CR:B05"}
+{"time_s": 27107.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "WS>CR:B06"}
+{"time_s": 27115.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "WS>CR:B07"}
+{"time_s": 27123.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "WS>CR:B08"}
+{"time_s": 27131.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "WS>CR:B09"}
+{"time_s": 27138.169, "event": "CLEAR", "train_id": "K00"}
+{"time_s": 27139.169, "event": "BLOCK_RELEASE", "train_id": "K00", "block": "CR-3"}
+{"time_s": 27139.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "OS-DN"}
+{"time_s": 27140.169, "event": "REPLAN", "train_id": "", "cost": 3087.495723471316, "evaluations": 10, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 27141.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "WS>CR:B10"}
+{"time_s": 27150.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "J_CR:DN>4"}
+{"time_s": 27154.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "OS>EB:B01"}
+{"time_s": 27158.169, "event": "ARRIVAL", "train_id": "G02", "actual_time_s": 27159.168564252825}
+{"time_s": 27170.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "OS>EB:B02"}
+{"time_s": 27170.169, "event": "REPLAN", "train_id": "", "cost": 2088.013344790808, "evaluations": 4, "reasons": ["ARRIVAL"]}
+{"time_s": 27182.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "OS>EB:B03"}
+{"time_s": 27190.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "OS>EB:B04"}
+{"time_s": 27198.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "OS>EB:B05"}
+{"time_s": 27206.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "OS>EB:B06"}
+{"time_s": 27214.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "OS>EB:B07"}
+{"time_s": 27218.169, "event": "CLEAR", "train_id": "G02"}
+{"time_s": 27219.169, "event": "BLOCK_RELEASE", "train_id": "G02", "block": "CR-4"}
+{"time_s": 27227.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "OS>EB:B08"}
+{"time_s": 27230.169, "event": "REPLAN", "train_id": "", "cost": 784.6736281471101, "evaluations": 4, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 27235.169, "event": "STOP", "train_id": "G03", "position_m": 8900.0}
+{"time_s": 27286.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "EB-DN"}
+{"time_s": 27290.169, "event": "REPLAN", "train_id": "", "cost": 801.6041844521643, "evaluations": 4, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 27298.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "EB>WS:B01"}
+{"time_s": 27314.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "EB>WS:B02"}
+{"time_s": 27330.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "EB>WS:B03"}
+{"time_s": 27346.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "EB>WS:B04"}
+{"time_s": 27350.169, "event": "REPLAN", "train_id": "", "cost": 773.0142426598062, "evaluations": 4, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 27359.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "EB>WS:B05"}
+{"time_s": 27372.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "EB>WS:B06"}
+{"time_s": 27380.169, "event": "STOP", "train_id": "G03", "position_m": 10300.0}
+{"time_s": 27410.169, "event": "REPLAN", "train_id": "", "cost": 751.3076641899514, "evaluations": 4, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 27432.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "WS-GJ-DN"}
+{"time_s": 27440.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "J_WS:GJ>DN"}
+{"time_s": 27456.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "WS>CR:B01"}
+{"time_s": 27470.169, "event": "REPLAN", "train_id": "", "cost": 749.0113855169475, "evaluations": 4, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 27472.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "WS>CR:B02"}
+{"time_s": 27483.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "WS>CR:B03"}
+{"time_s": 27491.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "WS>CR:B04"}
+{"time_s": 27499.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "WS>CR:B05"}
+{"time_s": 27507.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "WS>CR:B06"}
+{"time_s": 27515.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "WS>CR:B07"}
+{"time_s": 27523.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "WS>CR:B08"}
+{"time_s": 27530.169, "event": "REPLAN", "train_id": "", "cost": 745.0113855169475, "evaluations": 4, "reasons": ["MAX_UPDATE_INTERVAL"]}
+{"time_s": 27531.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "WS>CR:B09"}
+{"time_s": 27541.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "WS>CR:B10"}
+{"time_s": 27551.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "J_CR:DN>4"}
+{"time_s": 27560.169, "event": "ARRIVAL", "train_id": "G03", "actual_time_s": 27561.168564252825}
+{"time_s": 27590.169, "event": "CLEAR", "train_id": "G03"}
+{"time_s": 27591.169, "event": "BLOCK_RELEASE", "train_id": "G03", "block": "CR-4"}

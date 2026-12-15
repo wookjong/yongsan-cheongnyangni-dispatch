@@ -1,0 +1,30 @@
+{
+  "policy": "fcfs",
+  "train_count": 5,
+  "completed": 5,
+  "weighted_time_deviation": 97414.15000000001,
+  "unweighted_time_deviation_s": 1910.0,
+  "total_arrival_lateness_s": 374.0,
+  "searches": 0,
+  "rollouts": 0,
+  "rejected_rollouts": 0,
+  "search_wall_s": 0,
+  "deviations": {
+    "order": 0,
+    "hold": 0,
+    "speed": 0,
+    "overtake": 0
+  },
+  "simulation_steps": 2435,
+  "safety_checks": 7355,
+  "safety_violations": 0,
+  "untriggered_incidents": [],
+  "entry_order": [
+    "G00",
+    "G01",
+    "K00",
+    "G02",
+    "G03"
+  ],
+  "wall_s": 0.6809061999992991
+}

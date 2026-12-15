@@ -3,6 +3,10 @@ import json
 import math
 
 
+def effective_weight(base_weight, lateness_s, scale_s):
+  return base_weight * (1 + (max(0.0, lateness_s) / scale_s) ** 2)
+
+
 @dataclass(frozen=True)
 class Vehicle:
   length_m: float
@@ -52,6 +56,13 @@ class Config:
   entry_weight: float = 1.0
   arrival_weight: float = 1.0
   station_weight: float = 1.0  # 역별 시간표 시각(times) 편차 가중치. 역마다 |실제-예정|에 곱한다
+  quadratic_weight_scale_s: float = 60.0
+  allow_overtake: bool = True
+  overtake_wait_cap_s: float = 1800.0
+  overtake_lookahead_s: float = 1800.0
+  random_departure_mean_s: float = 161.4
+  random_departure_std_s: float = 31.9
+  random_departure_max_s: float = 1800.0
   #실측 반영 스위치(기본은 모두 꺼짐)
   #observed_recovery: 늦어도 역 사이를 시간표 속도보다 빨리 달리지 않는다(FCFS·Beam 모두, recovery_speed_kmh 하한 없음).
   #  실측 7일: 용산 지연 60 s 이상 열차의 역간 주행시간 중앙값이 시간표와 -4~+4 s 차이다.
@@ -78,19 +89,23 @@ class Config:
                 "dt_s", "lookahead_s", "beam_width", "departure_step_s",
                 "base_speed_kmh", "line_speed_kmh", "max_update_s",
                 "recovery_full_delay_s", "max_simulation_s", "snapshot_s",
-                "ktx_weight", "itx_weight", "commuter_weight", "freight_weight")
+                "ktx_weight", "itx_weight", "commuter_weight", "freight_weight",
+                "quadratic_weight_scale_s", "overtake_wait_cap_s", "overtake_lookahead_s",
+                "random_departure_max_s")
     for name in positive:
       if getattr(self, name) <= 0:
         raise ValueError(f"{name} must be positive")
     for name in ("reaction_s", "safety_margin_m",
                  "departure_window_s", "reorder_window_s", "min_update_s", "schedule_margin_s", "delay_trigger_s",
                  "entry_weight", "arrival_weight", "station_weight",
-                 "unfinished_wait_weight"):
+                 "unfinished_wait_weight", "random_departure_mean_s", "random_departure_std_s"):
       if getattr(self, name) < 0:
         raise ValueError(f"{name} must be nonnegative")
     for name in ("beam_width", "departure_step_s", "departure_window_s", "workers"):
       if not isinstance(getattr(self, name), int):
         raise ValueError(f"{name} must be an integer")
+    if self.random_departure_mean_s > self.random_departure_max_s:
+      raise ValueError("random_departure_mean_s must not exceed random_departure_max_s")
     if self.dt_s > 1 or self.min_update_s > self.max_update_s:
       raise ValueError("dt_s must be <= 1; min_update_s <= max_update_s")
     if not 0 < self.recovery_speed_kmh <= self.line_speed_kmh:

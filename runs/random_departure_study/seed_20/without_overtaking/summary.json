@@ -1,0 +1,30 @@
+{
+  "policy": "beam",
+  "train_count": 5,
+  "completed": 5,
+  "weighted_time_deviation": 55827.06266450559,
+  "unweighted_time_deviation_s": 3974.0591992737027,
+  "total_arrival_lateness_s": 221.36354716062488,
+  "searches": 53,
+  "rollouts": 1167,
+  "rejected_rollouts": 0,
+  "search_wall_s": 26.255860400004167,
+  "deviations": {
+    "order": 0,
+    "hold": 0,
+    "speed": 39,
+    "overtake": 0
+  },
+  "simulation_steps": 2214,
+  "safety_checks": 6337,
+  "safety_violations": 0,
+  "untriggered_incidents": [],
+  "entry_order": [
+    "G00",
+    "G01",
+    "K00",
+    "G02",
+    "G03"
+  ],
+  "wall_s": 26.87969940000039
+}
