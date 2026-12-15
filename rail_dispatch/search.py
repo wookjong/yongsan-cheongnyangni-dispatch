@@ -186,11 +186,33 @@ class Scheduler:
       # w_i * (출발편차 가중치 * |출발편차| + 도착편차 가중치 * |도착편차|)이다.
       # w_i 기본값은 KTX 3, ITX 2, 경의중앙·수인분당 1이다.
       total += train.service.weight * (c.entry_weight * abs(entry - train.service.departure)
-                                      + c.arrival_weight * abs(arrival - train.service.arrival))
+                                      + c.arrival_weight * abs(arrival - train.service.arrival)
+                                      + c.station_weight * self.station_cost(world, train, entry))
       if train.arrived is None:
         # 미도착 열차의 누적 0속도 시간에 작은 보조 비용을 더한다.
         # 따라서 탐색 중 score에는 최종 보고서의 순수 절대편차 J 외에 이 항이 포함될 수 있다.
         total += c.unfinished_wait_weight * train.service.weight * train.wait_s
+    return total
+
+  def station_cost(self, world, train, entry):
+    # 시간표 역(times)마다 |출발·통과시각 - 예정시각|의 합이다. 지난 역은 기록한 시각을 쓰고,
+    # 남은 역은 위 도착 추정과 같은 방식(시간표 추종이면 회복 상한 속도, 아니면 목표속도)으로 추정한다.
+    # 정차역은 예정 출발 전에 떠나지 않고, 시간표 추종 열차는 통과역도 일찍 지나지 않는다고 본다.
+    c, path = self.config, world.paths[train.id]
+    timetable = world.modes.get(train.id, "timetable") == "timetable"
+    total = 0.0
+    for k, (x, at, stop) in enumerate(path.timed):
+      if k < len(train.passed):
+        actual = train.passed[k]
+      elif train.entered is None:
+        speed = world.recovery_limit(train) if timetable else c.base_speed_kmh
+        actual = entry + train.stop_remaining + world.minimum_time(train, speed, x, entry=True)
+      else:
+        speed = world.recovery_limit(train) if timetable else max(world.target_speed(train), c.schedule_min_speed_kmh)
+        actual = world.t + world.minimum_time(train, speed, x)
+      if k >= len(train.passed) and (timetable or stop):
+        actual = max(at, actual)
+      total += abs(actual - at)
     return total
 
   def predict(self, world, plan, scope):

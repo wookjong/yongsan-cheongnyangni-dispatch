@@ -150,7 +150,7 @@ def random_comparison(services, config, seeds, count, output, display="quiet"):
 
 
 def parser():
-  result = argparse.ArgumentParser(description="왕십리-청량리 이벤트 기반 Beam Search 배차 시뮬레이터")
+  result = argparse.ArgumentParser(description="용산-청량리 이벤트 기반 Beam Search 배차 시뮬레이터")
   result.add_argument("command", choices=("run", "compare", "random-scenario", "random-compare"), nargs="?", default="run")
   result.add_argument("--timetable", default="examples/timetable.csv")
   result.add_argument("--config", default=None)

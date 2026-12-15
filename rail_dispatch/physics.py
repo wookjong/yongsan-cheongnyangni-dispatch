@@ -45,6 +45,7 @@ class Train:
   base: float = 0.0  # x=0의 용산 기준 위치(m)
   next_stop: int = 0  # 아직 서지 않은 첫 중간 정차역 번호
   stop_until: float = -math.inf  # 중간역 정차가 끝나는 시각
+  passed: tuple = ()  # 시간표 역(Path.timed)을 떠난(통과한) 실제 시각, 순서대로
 
   @property
   def id(self):
@@ -69,6 +70,7 @@ class Path:
   dwells: tuple  # 중간역별 정차시간(서빙고 대피선 대기 포함)
   departs: tuple  # 중간역별 예정 출발시각(없으면 -inf). 이보다 일찍 떠나지 않는다.
   points: tuple  # 시간표 시각점 (위치, 그 위치에 닿을 예정시각). 정차역은 도착, 통과역은 통과 시각
+  timed: tuple  # 시간표 역 (위치, 예정시각, 정차 여부). 정차역은 예정 출발, 통과역은 통과 시각
   arrival_x: float  # 청량리 정지(화물은 통과) 위치
   end_x: float  # 경로 끝
   through: bool  # 청량리를 서지 않고 지나가는 열차(화물)
@@ -178,12 +180,14 @@ class World:
     # 역별 시간표 시각: 정차역은 예정 출발(도착 목표 = 출발 - 정차시간), 통과역은 통과 시각이다.
     times = dict(s.times)
     departs = tuple(times.get(c, -math.inf) for c in codes)
-    points = tuple(sorted((route.stops[c] - offset, at - (dwells[codes.index(c)] if c in codes else 0))
-                          for c, at in times.items() if c in route.stops and route.stops[c] > offset))
     end = end_code(t, platform)
+    timed_codes = sorted((c for c in times if c in route.stops and offset < route.stops[c] < route.stops[end]),
+                         key=route.stops.get)
+    timed = tuple((route.stops[c] - offset, times[c], c in codes) for c in timed_codes)
+    points = tuple((x, at - (dwells[codes.index(c)] if stop else 0)) for (x, at, stop), c in zip(timed, timed_codes))
     info = t["turnbacks"].get(platform) or t["terminal"]["platforms"][platform]
     terminal = 0 if through else s.terminal_dwell_s + info.get("turn_s", 0)
-    return Path(route, offset, merge, stops, dwells, departs, points, route.stops[end] - offset,
+    return Path(route, offset, merge, stops, dwells, departs, points, timed, route.stops[end] - offset,
                 route.length_m - offset, through, terminal, frozenset(x.id for x in route.segments))
 
   def start_speed(self, service):
@@ -404,18 +408,24 @@ class World:
     braking_loss = (n + (not path.through)) * speed / (2 * b)
     return cruise + acceleration_loss + braking_loss + sum(path.dwells[nxt:]) + held
 
-  def minimum_time(self, train, speed_kmh=None):
+  def minimum_time(self, train, speed_kmh=None, end=None, entry=False):
     """최고속도(또는 speed_kmh)까지 가속 -> 순항 -> 정지 제동을 남은 정차역마다 반복해 가장 빨리 달리는 시간이다.
 
     짧은 거리에서는 최고속도에 닿기 전에 제동하는 삼각형 속도 곡선을 쓴다. 중간역 정차와 남은 외부 정차시간을 더한다.
+    end를 주면 그 위치(중간역)까지, 정차역이면 그 역 정차를 마치고 떠날 때까지의 시간이다. entry면 진입점에서 출발한다고 본다.
     """
     c, path = self.config, self.paths[train.id]
     cap = (speed_kmh or min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)) / 3.6
     a, b = train.service.vehicle.acceleration_mps2, train.service.vehicle.braking_mps2
-    legs = path.legs(train.x, train.next_stop)
-    total, v0 = self.held(train) + sum(path.dwells[train.next_stop:]), train.v
+    x, v0, nxt, held = (0.0, self.entry_speed(train), 0, 0.0) if entry else (train.x, train.v, train.next_stop, self.held(train))
+    stop = end is None or end in path.stops
+    end = path.arrival_x if end is None else end
+    legs = path.legs(x, nxt, end)
+    here = path.stops.index(end) if end in path.stops else -1
+    total = held + path.dwell_before(nxt, end) + (path.dwells[here] if here >= nxt else 0)
     for i, d in enumerate(legs):
-      total += leg_time(d, v0, cap, a, b, brake=not (path.through and i == len(legs) - 1))
+      last = i == len(legs) - 1
+      total += leg_time(d, v0, cap, a, b, brake=not last or (stop and not (path.through and end == path.arrival_x)))
       v0 = 0.0
     return total
 
@@ -644,6 +654,9 @@ class World:
         train.stop_until = max(self.t + c.dt_s + path.dwells[train.next_stop], path.departs[train.next_stop])
         train.next_stop += 1
         self.note("STOP", train.id, position_m=train.x)
+      # 시간표 역을 떠나거나 통과한 시각을 기록한다(정차역은 출발, 통과역은 통과 시각).
+      if len(train.passed) < len(path.timed) and train.x > path.timed[len(train.passed)][0] + 0.02:
+        train.passed += (self.t + c.dt_s,)
       if train.arrived is None and x >= path.arrival_x - 0.02 and (path.through or v < 0.05):
         if not path.through:
           train.x, train.v, train.state = path.arrival_x, 0.0, "DWELL"

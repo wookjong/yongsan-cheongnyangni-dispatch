@@ -54,6 +54,11 @@ def json_write(path, data):
   Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
 
 
+def station_deviation(world, train):
+  # 시간표 역(times)마다 |실제 출발·통과시각 - 예정시각|의 합이다. 시각이 없으면 0이다.
+  return sum(abs(actual - at) for actual, (_, at, _) in zip(train.passed, world.paths[train.id].timed))
+
+
 def summary(world, scheduler):
   rows = []
   for train in world.trains.values():
@@ -65,13 +70,15 @@ def summary(world, scheduler):
                  "actual_departure_s": train.entered, "actual_arrival_s": train.arrived,
                  "departure_deviation_s": None if train.entered is None else train.entered - s.departure,
                  "arrival_deviation_s": None if train.arrived is None else train.arrived - s.arrival,
+                 "station_deviation_s": station_deviation(world, train),
                  "stopped_time_s": train.wait_s, "clearance_s": train.cleared, "state": train.state})
   weighted, unweighted, delay = 0.0, 0.0, 0.0
   for row in rows:
     if row["departure_deviation_s"] is not None and row["arrival_deviation_s"] is not None:
       dep, arr = row["departure_deviation_s"], row["arrival_deviation_s"]
-      unweighted += abs(dep) + abs(arr)
-      weighted += row["weight"] * (world.config.entry_weight * abs(dep) + world.config.arrival_weight * abs(arr))
+      unweighted += abs(dep) + abs(arr) + row["station_deviation_s"]
+      weighted += row["weight"] * (world.config.entry_weight * abs(dep) + world.config.arrival_weight * abs(arr)
+                                   + world.config.station_weight * row["station_deviation_s"])
       delay += max(0, arr)
   missed = [i["event_id"] for i in world.incidents if i["event_id"] not in world.triggered]
   return rows, {"policy": scheduler.policy, "train_count": len(rows),
