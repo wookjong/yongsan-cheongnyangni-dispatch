@@ -1,1 +1,1 @@
-"""Wangsimni-Cheongnyangni dispatch research simulator."""
+"""용산-청량리 배차 시뮬레이터."""

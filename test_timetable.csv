@@ -1,9 +1,0 @@
-train_id,train_type,scheduled_departure,scheduled_arrival,stops_wangsimni,approach_track,length_m,weight,pass_speed_kmh,departure_delay_s
-G001,GYEONGUI,08:00:00,08:02:20,1,main,,,,0
-S001,SUIN,08:00:40,08:03:05,1,suin,,,,0
-K001,KTX,08:01:15,08:03:25,0,main,,,80,0
-I001,ITX,08:02:10,08:04:25,0,main,,,80,0
-G002,GYEONGUI,08:03:00,08:05:20,1,main,,,,0
-S002,SUIN,08:03:40,08:06:05,1,suin,,,,0
-K002,KTX,08:04:30,08:06:40,0,main,,,80,0
-G003,GYEONGUI,08:05:20,08:07:40,1,main,,,,0

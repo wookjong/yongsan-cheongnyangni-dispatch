@@ -17,7 +17,7 @@ TRACK_FILE = Path(__file__).resolve().parent.parent / "track.json"
 class Segment:
   id: str
   length_m: float
-  kind: str  # approach, platform, track, junction, block, exit
+  kind: str  # 종류: approach(외부 접근), platform(승강장), track, junction(분기), block(폐색), exit(출구)
 
 
 @dataclass
@@ -94,13 +94,16 @@ def station_zone(track, code, kind, origin, approach, loop, platform):
     if origin != ws["branch"]:
       return [Segment(ws["main"], P, "platform")], [Segment(ws["main_junction"], J, "junction")]
     # 수인분당 승강장 -> 연결선 -> 본선 합류. 반복선으로 가는 열차는 build_route가 뒤를 붙인다.
-    after = [] if platform in track["turnbacks"] else [Segment(ws["link"], J, "track"), Segment(ws["branch_junction"], J, "junction")]
+    link = [Segment(ws["link"], J, "track"), Segment(ws["branch_junction"], J, "junction")]
+    after = [] if platform in track["turnbacks"] else link
     return [Segment(ws["branch"], P, "platform")], after
   if code == track["terminal"]["station"]:
     info = track["terminal"]["platforms"][platform]
-    after = [Segment("CR-EXIT", track["terminal"]["exit_length_m"], "exit")] if kind in track["terminal"]["through"] else []
+    through = kind in track["terminal"]["through"]
+    after = [Segment("CR-EXIT", track["terminal"]["exit_length_m"], "exit")] if through else []
     link = [Segment(info["link"], J, "junction")] if "link" in info else []
-    return [Segment(info["junction"], J, "junction"), *link, Segment(platform, info.get("length_m", P), "platform")], after
+    stop = Segment(platform, info.get("length_m", P), "platform")
+    return [Segment(info["junction"], J, "junction"), *link, stop], after
   if code in track["platforms"]:
     return [Segment(track["platforms"][code], P, "platform")], []
   return [], []
@@ -145,7 +148,7 @@ def build_route(track, kind, origin="YS-GJ-DN", approach=None, loop=False, platf
 
 
 def blocks(a, b, length, size, kind="block"):
-  # 역 사이 본선을 size(m) 폐색으로 나누고 남는 길이는 마지막 폐색에 둔다(v4.6 방식).
+  # 역 사이 본선을 size(m) 폐색으로 나누고 남는 길이는 마지막 폐색에 둔다.
   count, rest = int(length // size), length % size
   sizes = [size] * count + ([rest] if rest > 1e-6 else [])
   return [Segment(f"{a}>{b}:B{i + 1:02d}", s, kind) for i, s in enumerate(sizes)]
