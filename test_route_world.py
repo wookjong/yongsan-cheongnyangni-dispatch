@@ -18,6 +18,7 @@ from rail_dispatch.config import Config, VEHICLES
 from rail_dispatch.io import Service, load_timetable
 from rail_dispatch.physics import Unsafe
 from rail_dispatch.search import Plan, Scheduler
+from rail_dispatch.output import station_deviation
 from rail_dispatch.track import conflict_map, load_track
 
 CONFIG = Config()
@@ -403,6 +404,36 @@ class SearchTests(unittest.TestCase):
     self.assertGreater(scheduler.cost(world, {"A"}), early + 1000)
     pending = world.trains["A"]
     self.assertLessEqual(scheduler.predicted_delay(world, pending), 1000 + 60)
+
+  def test_cost_counts_every_timed_station(self):
+    # 역별 시각(times)이 있으면 Beam 비용은 출발·도착뿐 아니라 역마다 |출발·통과시각 - 예정시각|을 더한다.
+    free = World([service("A")], CONFIG)
+    frames, _ = finish(free)
+    times = tuple((c, d) for c, (_, d) in station_times(free, frames, "A").items() if c not in ("YS", "CR"))
+    world = World([replace(service("A"), times=times)], CONFIG)
+    finish(world)
+    train, scheduler = world.trains["A"], Scheduler(world.config)
+    self.assertEqual(len(train.passed), 6)
+    self.assertLessEqual(station_deviation(world, train), 6 * 2)
+    on_time = scheduler.cost(world, {"A"})
+    train.passed = tuple(t + 60 for t in train.passed)  # 중간역마다 1분 늦었다면
+    self.assertAlmostEqual(scheduler.cost(world, {"A"}) - on_time, 6 * 60, delta=12)
+    # 아직 출발 전이면 남은 역 시각을 예측한다: 1000초 늦게 출발하면 역마다 그만큼 늦는다고 본다.
+    late = World([replace(service("A"), times=times)], CONFIG)
+    late.t += 1000
+    plain = World([service("A")], CONFIG)
+    plain.t += 1000
+    extra = Scheduler(late.config).cost(late, {"A"}) - Scheduler(plain.config).cost(plain, {"A"})
+    self.assertGreater(extra, 6 * 900)
+
+  def test_beam_keeps_station_times(self):
+    # 사고로 늦은 경의중앙 뒤에서도 Beam 결과의 역별 편차가 FCFS보다 크지 않다.
+    services = load_timetable(Path(__file__).parent / "data" / "route_sample_30min.csv", VEHICLES, CONFIG)[:6]
+    incidents = [{"event_id": "E1", "kind": "stop", "train_id": services[0].id, "at_position_m": 3000, "duration_s": 120}]
+    with tempfile.TemporaryDirectory() as folder:
+      totals = {p: run(services, SMALL_BEAM, incidents, folder + "/" + p, p, "quiet")[2] for p in ("fcfs", "beam")}
+    self.assertEqual(totals["beam"]["safety_violations"], 0)
+    self.assertLessEqual(totals["beam"]["weighted_time_deviation"], totals["fcfs"]["weighted_time_deviation"] + 1e-6)
 
   def test_beam_runs_on_full_route(self):
     services = [service("G1", dep=100), service("K", "KTX", dep=200, slack=-100, delay=60),
