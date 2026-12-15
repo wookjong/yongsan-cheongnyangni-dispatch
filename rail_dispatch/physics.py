@@ -449,17 +449,28 @@ class World:
     return best
 
   def planned_speed(self, train):
-    # 시간표대로(진입점 예정 출발 -> 청량리 예정 도착) 달릴 때의 순항속도(m/s)다. 열차마다 한 번 계산한다.
+    # 시간표 구간(진입점 -> 시간표 역들 -> 청량리)마다 시간표대로 달릴 때의 순항속도(m/s)다.
+    # (구간 끝 위치, 속도) 목록으로 열차마다 한 번 계산하고, 지금 위치의 구간 값을 돌려준다.
     if train.id not in self.planned:
       s, path = train.service, self.paths[train.id]
-      legs = path.legs(0.0, 0)
-      n = len(legs) - 1
-      self.planned[train.id] = self.cruise_speed(sum(legs), self.entry_speed(train), s.arrival - s.departure - sum(path.dwells),
-                                                 s.vehicle.acceleration_mps2, s.vehicle.braking_mps2, n)
-    return self.planned[train.id]
+      a, b = s.vehicle.acceleration_mps2, s.vehicle.braking_mps2
+      x0, t0, v0, nxt, speeds = 0.0, s.departure, self.entry_speed(train), 0, []
+      for x, at, stop in (*path.timed, (path.arrival_x, s.arrival, True)):
+        # 정차역은 예정 출발에서 정차시간을 뺀 시각에 닿아야 한다. 사이에 시각 없는 정차역이 있으면 그 정차를 뺀다.
+        here = path.dwells[path.stops.index(x)] if stop and x in path.stops else 0
+        legs = path.legs(x0, nxt, x)
+        speed = self.cruise_speed(sum(legs), v0, at - here - t0 - path.dwell_before(nxt, x), a, b, len(legs) - 1)
+        speeds.append((x, speed))
+        while nxt < len(path.stops) and path.stops[nxt] <= x + 1e-6:
+          nxt += 1
+        # 다음 구간은 정차역이면 정지 출발, 통과역이면 이 구간 속도로 지나간다고 본다.
+        x0, t0, v0 = x, at, 0.0 if stop else (speed if math.isfinite(speed) else v0)
+      self.planned[train.id] = speeds
+    return next((v for x, v in self.planned[train.id] if x > train.x + 0.02), self.planned[train.id][-1][1])
 
   def recovery_limit(self, train):
     # 기본 정책(timetable)에서 늦은 열차가 낼 수 있는 최고 순항속도(km/h)다.
+    # recovery_speed_kmh와 지금 달리는 시간표 구간의 시간표 속도 중 큰 값이다(역마다 배정 시간이 달라 구간별로 본다).
     c = self.config
     cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)
     return min(cap, max(c.recovery_speed_kmh, self.planned_speed(train) * 3.6))
@@ -468,7 +479,7 @@ class World:
     """다음 시간표 시각점(역별 시각이 없으면 청량리 예정 도착, 여유 schedule_margin_s 포함)을 지키는 가장 낮은 순항속도(km/h)를 구한다.
 
     늦어서 예정 시각을 지킬 수 없으면 회복 상한까지만 올린다. 회복 상한은 recovery_speed_kmh와
-    그 열차가 시간표대로 달리는 속도 중 큰 값이다(실측: 이 구간에서는 지연을 거의 회복하지 않는다).
+    지금 시간표 구간(역 사이)을 시간표대로 달리는 속도 중 큰 값이다(실측: 이 구간에서는 지연을 거의 회복하지 않는다).
     시간표보다 앞서 있으면 schedule_min_speed_kmh 아래로는 늦추지 않는다.
     """
     c = self.config
