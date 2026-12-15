@@ -1,17 +1,13 @@
+"""선로 모델(track.json -> 열차 종류별 경로) 테스트."""
 import unittest
 
-import target  # noqa: F401  구현 폴더를 import 경로에 넣는다
-try:
-  from rail_dispatch.track import load_track, build_route, conflict_map
-except ImportError:  # 선로 모델이 없는 구현 폴더(PBL2_feedback)
-  load_track = None
+from rail_dispatch.track import load_track, build_route, conflict_map
 
 
 def ids(route):
   return [s.id for s in route.segments]
 
 
-@unittest.skipIf(load_track is None, "rail_dispatch.track 없음")
 class TrackTests(unittest.TestCase):
   def setUp(self):
     self.track = load_track()

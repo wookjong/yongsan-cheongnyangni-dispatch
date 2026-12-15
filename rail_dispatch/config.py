@@ -16,7 +16,7 @@ VEHICLES = {
   "SUIN": Vehicle(120.0, 110.0, 3.0 / 3.6, 3.5 / 3.6),
   "KTX": Vehicle(150.5, 260.0, 2.0 / 3.6, 2.7 / 3.6),
   "ITX": Vehicle(162.0, 180.0, 2.0 / 3.6, 3.0 / 3.6),
-  "FREIGHT": Vehicle(400.0, 70.0, 1.0 / 3.6, 1.5 / 3.6),  # v4.6 placeholder
+  "FREIGHT": Vehicle(400.0, 70.0, 1.0 / 3.6, 1.5 / 3.6),  # 가정값(실제 편성 길이·성능 미확인)
   "ITX_DEAD": Vehicle(162.0, 180.0, 2.0 / 3.6, 3.0 / 3.6),  # ITX-청춘 회송(손님 없이 평내기지·망우로, 청량리 통과)
 }
 
@@ -55,7 +55,8 @@ class Config:
   #실측 반영 스위치(기본은 모두 꺼짐)
   #observed_recovery: 늦어도 역 사이를 시간표 속도보다 빨리 달리지 않는다(FCFS·Beam 모두, recovery_speed_kmh 하한 없음).
   #  실측 7일: 용산 지연 60 s 이상 열차의 역간 주행시간 중앙값이 시간표와 -4~+4 s 차이다.
-  #beam_line_speed: observed_recovery를 켠 채 Beam의 recover·follow만 line_speed_kmh까지 허용한다(관제가 회복 운전을 지시하는 가정, Beam 효과의 상한).
+  # beam_line_speed: observed_recovery를 켠 채 Beam의 recover·follow만 line_speed_kmh까지 허용한다(관제가 회복 운전을 지시하는 가정,
+  # Beam 효과의 상한).
   #observed_dwell: 경의중앙 중간역에 실측 추가 정차시간(dwell.py)을 더한다.
   observed_recovery: bool = False
   beam_line_speed: bool = False

@@ -1,4 +1,4 @@
-"""Replay saved terminal snapshots without rerunning Beam Search."""
+"""저장한 실행 결과를 Beam Search 없이 다시 재생한다."""
 import argparse
 import csv
 import json
@@ -64,7 +64,8 @@ def main():
             f"{float(row['speed_kmh']):>7.1f} {float(row['target_kmh']):>8.1f} {float(row['authority_m']):>9.0f}")
     if search_index >= 0:
       search = searches[search_index]
-      print(f"LAST PLAN {clock(search['time_s'])} | cost={search['cost']:.2f} | candidates={search['evaluations']} | reasons={','.join(search['reasons'])}")
+      print(f"LAST PLAN {clock(search['time_s'])} | cost={search['cost']:.2f} | candidates={search['evaluations']}"
+            f" | reasons={','.join(search['reasons'])}")
     print("Replay shows sampled occupancy; reservations are recorded in the live run.", flush=True)
 
 

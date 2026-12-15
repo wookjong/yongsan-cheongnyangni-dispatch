@@ -138,20 +138,26 @@ def random_comparison(services, config, seeds, count, output, display="quiet"):
     writer.writeheader()
     writer.writerows(rows)
   gains = [r["beam_improvement_over_fcfs_percent"] for r in rows if r["beam_improvement_over_fcfs_percent"] is not None]
+
+  def worse(r):
+    # Beam이 FCFS보다 목적함수가 큰(나쁜) seed다.
+    return r["beam_weighted_time_deviation"] > r["fcfs_weighted_time_deviation"] + 1e-6
+
   result = {"seeds": list(seeds), "events_per_seed": count,
             "fcfs_weighted_time_deviation_mean": sum(r["fcfs_weighted_time_deviation"] for r in rows) / len(rows),
             "beam_weighted_time_deviation_mean": sum(r["beam_weighted_time_deviation"] for r in rows) / len(rows),
             "beam_improvement_percent_mean": sum(gains) / len(gains) if gains else None,
             "beam_improvement_percent_min": min(gains) if gains else None,
             "beam_improvement_percent_max": max(gains) if gains else None,
-            "beam_worse_than_fcfs_seeds": [r["seed"] for r in rows if r["beam_weighted_time_deviation"] > r["fcfs_weighted_time_deviation"] + 1e-6]}
+            "beam_worse_than_fcfs_seeds": [r["seed"] for r in rows if worse(r)]}
   json_write(root / "random_comparison.json", result)
   return result
 
 
 def parser():
   result = argparse.ArgumentParser(description="용산-청량리 이벤트 기반 Beam Search 배차 시뮬레이터")
-  result.add_argument("command", choices=("run", "compare", "random-scenario", "random-compare"), nargs="?", default="run")
+  commands = ("run", "compare", "random-scenario", "random-compare")
+  result.add_argument("command", choices=commands, nargs="?", default="run")
   result.add_argument("--timetable", default="examples/timetable.csv")
   result.add_argument("--config", default=None)
   result.add_argument("--scenario", default=None)

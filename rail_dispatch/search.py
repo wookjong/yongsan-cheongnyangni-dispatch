@@ -1,4 +1,4 @@
-"""Event-driven, nested departure-then-front-to-back beam expansion."""
+"""사건이 생길 때마다 다시 계획하는 Beam Search: 출발 열차 -> 앞 열차부터 속도 순으로 확장한다."""
 import json
 import math
 import time
@@ -338,7 +338,8 @@ class Scheduler:
             base = max(train.ready, world.t)
             # 기본 후보는 base+0, +5, +10, +15, +20초다. 설정에서 간격·범위를 바꾼다.
             # gate는 출발을 보장하는 시각이 아니라 그 이전 진입을 막는 허용시각이다.
-            times = [base + offset for offset in range(0, self.config.departure_window_s + 1, self.config.departure_step_s)]
+            offsets = range(0, self.config.departure_window_s + 1, self.config.departure_step_s)
+            times = [base + offset for offset in offsets]
             times.append(max(base, plan.gates[ident]))
             # 기존 계획도 후보로 보존한다. 이미 합류 확정한 열차의 허용시각은 유지한다.
             if ident in world.committed():
@@ -370,7 +371,8 @@ class Scheduler:
           for mode in ("timetable", "recover", "follow", "base"):
             # timetable: 기본 정책(FCFS와 같음). 예정 도착을 지키고 늦으면 최고속도로 회복한다.
             # 나머지는 기본 정책에서 벗어나는 판단이다.
-            # recover: 지연에 비례해 회복 상한까지 올림(기본 45->90 km/h, observed_recovery면 구간 시간표 속도), follow: 선행 속도·폐색 반환에 맞춤,
+            # recover: 지연에 비례해 회복 상한까지 올림(기본 45->90 km/h, observed_recovery면 구간 시간표 속도), follow: 선행 속도·폐색
+            # 반환에 맞춤,
             # base: 기준 속도(45 km/h) 고정으로 늦게 들어가 뒤 열차에 자리를 내준다.
             # 여기서는 정책만 선택하며 실제 속도는 physics.py의 안전 제어가 제한한다.
             candidate = plan.copy()
@@ -421,7 +423,9 @@ class Scheduler:
     # 같은 판단이 다음 재탐색에서 유지되면 다시 세지 않고, 새로 내린 판단만 누적 기록한다.
     keys = set()
     for item in deviations:
-      key = (item["kind"], item.get("train_id"), json.dumps(item["value"]) if item["kind"] != "hold" else round(item["value"] + world.t))
+      # hold는 진입 허용시각(현재 시각 + 대기)으로, 나머지는 값 그대로 같은 판단인지 비교한다.
+      value = round(item["value"] + world.t) if item["kind"] == "hold" else json.dumps(item["value"])
+      key = (item["kind"], item.get("train_id"), value)
       keys.add(key)
       if key not in self.last_deviation_keys:
         self.deviations.append(dict(item, time_s=world.t, reasons=reasons))

@@ -10,7 +10,7 @@ class Terminal:
   def __init__(self, mode="auto"):
     self.mode = "live" if mode == "auto" and sys.stdout.isatty() else ("log" if mode == "auto" else mode)
     if self.mode == "live" and os.name == "nt":
-      # Enable VT output for Windows terminals; no external packages needed.
+      # Windows 터미널에서 화면 지우기 같은 제어 문자를 쓰도록 켠다(외부 패키지 없이).
       import ctypes
       kernel = ctypes.windll.kernel32
       handle = kernel.GetStdHandle(-11)
@@ -34,7 +34,8 @@ class Terminal:
     for train in world.trains.values():
       counts[train.state] = counts.get(train.state, 0) + 1
     print(f"YONGSAN > CHEONGNYANGNI | {clock(world.t)} | {scheduler.policy.upper()}")
-    print(f"state={counts} | searches={scheduler.search_count} | rollouts={scheduler.evaluations} | rejected={scheduler.rejected}")
+    print(f"state={counts} | searches={scheduler.search_count} | rollouts={scheduler.evaluations}"
+          f" | rejected={scheduler.rejected}")
     # 점유 중인 선로만 보여준다(전체 폐색은 60개가 넘는다).
     print("OCCUPIED " + " ".join(f"{key}={owner}" for key, owner in sorted(world.occupied.items())))
     print("TRAIN        TYPE      STATE       POS(m)  SPEED  TARGET   PLAN      ENTRY     ARRIVAL   AUTH(m)")
@@ -46,7 +47,8 @@ class Terminal:
             f"{clock(train.entered):>9} {clock(train.arrived):>9} {train.authority:>8.0f}")
     if scheduler.history:
       last = scheduler.history[-1]
-      print(f"LAST SEARCH | cost={last['cost']:.2f} | {last['evaluations']} rollouts | {last['wall_s']:.3f}s | {','.join(last['reasons'])}")
+      print(f"LAST SEARCH | cost={last['cost']:.2f} | {last['evaluations']} rollouts | {last['wall_s']:.3f}s"
+            f" | {','.join(last['reasons'])}")
     print("Legend: train ID=occupied, :ID=reserved, .=free", flush=True)
 
 
@@ -100,14 +102,16 @@ class Recorder:
     self.path.mkdir(parents=True, exist_ok=True)
     self.trajectory_file = (self.path / "trajectory.csv").open("w", newline="", encoding="utf-8-sig")
     self.writer = csv.writer(self.trajectory_file)
-    self.writer.writerow(["time_s", "train_id", "state", "position_m", "speed_kmh", "acceleration_mps2", "authority_m", "target_kmh"])
+    self.writer.writerow(["time_s", "train_id", "state", "position_m", "speed_kmh",
+                          "acceleration_mps2", "authority_m", "target_kmh"])
     self.events_file = (self.path / "events.jsonl").open("w", encoding="utf-8")
     self.search_file = (self.path / "search.jsonl").open("w", encoding="utf-8")
 
   def snapshot(self, world):
     for train in world.active():
       self.writer.writerow([round(world.t, 3), train.id, train.state, round(train.x, 4),
-                            round(train.v * 3.6, 4), round(train.acceleration, 5), round(train.authority, 3), round(train.target_kmh, 3)])
+                            round(train.v * 3.6, 4), round(train.acceleration, 5),
+                            round(train.authority, 3), round(train.target_kmh, 3)])
     self.trajectory_file.flush()
 
   def events(self, events):

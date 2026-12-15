@@ -1,5 +1,5 @@
 {
-  "note": "용산->청량리(하행) 선로 모델. 역 위치·폐색·선로 이름·진로 충돌은 v4.6 연구 자료(yongsan_cheongnyangni_network_v4_6.json)에서 가져왔고 실측 배선이 아니다. 길이 표시가 assumed인 값은 가정이다.",
+  "note": "용산->청량리(하행) 선로 모델. 역 위치·폐색·선로 이름·진로 충돌은 이전 연구 모델(v4.6)에서 가져왔고 실측 배선이 아니다. 길이 표시가 assumed인 값은 가정이다.",
   "block_length_m": 200,
   "platform_length_m": 200,
   "junction_length_m": 100,
@@ -21,7 +21,7 @@
   },
 
   "platforms": {
-    "note": "역 승강장 선로(v4.6 IC-DN 등). 용산·서빙고·왕십리·청량리는 각 항목에서 따로 정한다",
+    "note": "역 승강장 선로(IC-DN 등). 용산·서빙고·왕십리·청량리는 각 항목에서 따로 정한다",
     "IC": "IC-DN", "HN": "HN-DN", "OS": "OS-DN", "EB": "EB-DN"
   },
 
@@ -48,7 +48,7 @@
 
   "slow_zones": [
     {"station": "YS", "length_m": 800, "kmh": 30, "kinds": ["GYEONGUI", "ITX", "ITX_DEAD"],
-     "note": "용산에서 출발하는 열차의 운전 목표속도(sim v4.24 경험값). 실측 12/07~12/15 용산->이촌에서 늦은 열차도 회복하지 못함. 통과하는 KTX는 레일.블루 시각에 이미 맞아 제외"}
+     "note": "용산에서 출발하는 열차의 운전 목표속도(이전 연구 모델의 경험값). 실측 12/07~12/15 용산->이촌에서 늦은 열차도 회복하지 못함. 통과하는 KTX는 레일.블루 시각에 이미 맞아 제외"}
   ],
   "turnbacks": {
     "note": "왕십리 수인분당 반복선(회차). 들어가 회차시간 동안 점유한 뒤 제거한다. 상행으로 나가는 진로(TB_OUT)는 모델 밖",
@@ -57,7 +57,7 @@
   },
 
   "services": {
-    "note": "종류별 기본값(v4.6 services). 시간표 CSV의 origin, approach, stops 열이 있으면 그 값을 쓴다. dwell_s는 중간역, terminal_dwell_s는 청량리 정차시간. 화물 청량리 정차(승무원 교대)는 시간표 5.5~8.5분이지만 NXLogis 실측 정상일 3편이 3~141 s라 120 s로 둔다",
+    "note": "종류별 기본값. 시간표 CSV의 origin, approach, stops 열이 있으면 그 값을 쓴다. dwell_s는 중간역, terminal_dwell_s는 청량리 정차시간. 화물 청량리 정차(승무원 교대)는 시간표 5.5~8.5분이지만 NXLogis 실측 정상일 3편이 3~141 s라 120 s로 둔다",
     "GYEONGUI": {"origin": "YS-GJ-DN", "stops": ["IC", "SB", "HN", "OS", "EB", "WS"], "dwell_s": 30, "terminal_dwell_s": 30},
     "ITX": {"origin": "YS-TERM", "stops": ["OS", "WS"], "dwell_s": 60, "terminal_dwell_s": 60},
     "KTX": {"origin": "YS-KTX", "approach": "seoul", "stops": [], "dwell_s": 0, "terminal_dwell_s": 120},

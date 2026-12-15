@@ -99,13 +99,15 @@ def load_timetable(path, vehicles, config):
         departure, arrival = seconds(row["scheduled_departure"]), seconds(row["scheduled_arrival"])
         if arrival <= departure:
           raise ValueError("Arrival must follow departure; use 24:xx after midnight")
-        default_weight = {"KTX": config.ktx_weight, "ITX": config.itx_weight, "FREIGHT": config.freight_weight}.get(kind, config.commuter_weight)
+        weights = {"KTX": config.ktx_weight, "ITX": config.itx_weight, "FREIGHT": config.freight_weight}
+        default_weight = weights.get(kind, config.commuter_weight)
         weight = float(row.get("weight") or default_weight)
         delay = float(row.get("departure_delay_s") or 0)
         speed = float(row.get("pass_speed_kmh") or config.base_speed_kmh)
         if any(not math.isfinite(v) for v in (weight, delay, speed, vehicle.length_m)):
           raise ValueError("Non-finite value")
-        if weight <= 0 or delay < 0 or vehicle.length_m <= 0 or not 0 < speed <= min(config.line_speed_kmh, vehicle.max_speed_kmh):
+        top = min(config.line_speed_kmh, vehicle.max_speed_kmh)
+        if weight <= 0 or delay < 0 or vehicle.length_m <= 0 or not 0 < speed <= top:
           raise ValueError("Invalid weight, delay, length or pass speed")
         route = route_columns(row, track)
         if any(not departure < at < arrival for _, at in route.get("times", ())):
@@ -130,10 +132,12 @@ def route_columns(row, track):
   values["loop"] = boolean(row.get("sb_loop") or 0)
   values["loop_wait_s"] = float(row.get("sb_wait_s") or 0)
   values["yield_to"] = tuple((row.get("sb_yield") or "").split())
-  if not math.isfinite(values["loop_wait_s"]) or values["loop_wait_s"] < 0 or ((values["loop_wait_s"] or values["yield_to"]) and not values["loop"]):
+  wait = values["loop_wait_s"]
+  if not math.isfinite(wait) or wait < 0 or ((wait or values["yield_to"]) and not values["loop"]):
     raise ValueError("sb_wait_s and sb_yield must be >= 0 and need sb_loop=1")
   origins = set(track["origins"]) | {m["branch"] for m in track["merges"].values()}
-  if values.get("origin", next(iter(origins))) not in origins or values.get("approach", "seoul") not in track["approaches"]:
+  origin, approach = values.get("origin", next(iter(origins))), values.get("approach", "seoul")
+  if origin not in origins or approach not in track["approaches"]:
     raise ValueError("Unknown origin or approach")
   if values.get("platform", "CR-3") not in {**track["terminal"]["platforms"], **track["turnbacks"]}:
     raise ValueError("Unknown platform")

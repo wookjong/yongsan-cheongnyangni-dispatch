@@ -1,6 +1,6 @@
-"""용산->청량리로 넓힌 World(진입·지연·선로 수·승강장·대피선)와 Beam 연결 테스트.
+"""용산->청량리 World(진입·지연·선로 수·승강장·대피선)와 FCFS·Beam 테스트.
 
-팀 원본 tests/test_simulator.py(왕십리->청량리 모델)의 검사를 새 경로로 옮긴 것과 확장 모델의 edge case를 함께 둔다.
+팀 원본 테스트(왕십리->청량리 모델)의 검사를 새 경로로 옮긴 것과 확장 모델의 경계 사례를 함께 둔다.
 """
 import random
 import tempfile
@@ -8,15 +8,10 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-import target  # noqa: F401  구현 폴더를 import 경로에 넣는다
-from rail_dispatch.physics import World
-
-if not hasattr(World, "make_path"):
-  raise unittest.SkipTest("용산->청량리 모델이 아닌 구현 폴더")
 from rail_dispatch.cli import run, random_comparison, random_events
 from rail_dispatch.config import Config, VEHICLES
 from rail_dispatch.io import Service, load_timetable
-from rail_dispatch.physics import Unsafe
+from rail_dispatch.physics import Unsafe, World
 from rail_dispatch.search import Plan, Scheduler
 from rail_dispatch.output import station_deviation
 from rail_dispatch.track import conflict_map, load_track
@@ -227,7 +222,7 @@ class TimetableTests(unittest.TestCase):
 
   def test_uneven_real_timetable_kept(self):
     # 실제 시간표는 역 사이마다 배정 시간이 고르지 않다. 회복 상한을 구간별 시간표 속도로 두므로 혼자 달리면 정시다.
-    services = load_timetable(Path(__file__).parent / "data" / "real_weekday_dn.csv", VEHICLES, CONFIG)
+    services = load_timetable(Path(__file__).parents[1] / "examples" / "real_weekday_dn.csv", VEHICLES, CONFIG)
     self.assertEqual(len(services), 139)  # KTX-이음 병결 6쌍은 한 열차(길이 301 m), ITX 회송 2편·화물 3편 포함
     # 화물은 혼자 달려도 통과역을 6~20 s 일찍 지난다(가감속이 약한 차량에서 시각점 추종 오차가 크다).
     for ident, per_station in (("K5003", 10), ("S2003", 10), ("3223", 20)):
