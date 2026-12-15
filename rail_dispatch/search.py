@@ -370,7 +370,7 @@ class Scheduler:
           for mode in ("timetable", "recover", "follow", "base"):
             # timetable: 기본 정책(FCFS와 같음). 예정 도착을 지키고 늦으면 최고속도로 회복한다.
             # 나머지는 기본 정책에서 벗어나는 판단이다.
-            # recover: 지연에 비례해 45-90 km/h로 완만하게 회복, follow: 선행 속도·폐색 반환에 맞춤,
+            # recover: 지연에 비례해 회복 상한까지 올림(기본 45->90 km/h, observed_recovery면 구간 시간표 속도), follow: 선행 속도·폐색 반환에 맞춤,
             # base: 기준 속도(45 km/h) 고정으로 늦게 들어가 뒤 열차에 자리를 내준다.
             # 여기서는 정책만 선택하며 실제 속도는 physics.py의 안전 제어가 제한한다.
             candidate = plan.copy()

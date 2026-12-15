@@ -26,13 +26,13 @@ class Config:
   route_length_m: float = 12700.0 #용산 - 청량리 12.7 km (평가 구간, 장애 위치 범위). 실제 선로는 track.json
   block_length_m: float = 200.0 #폐색구간 200m (Look-ahead 거리 여유에만 쓴다. 폐색 자체는 track.json)
   track_file: str = "" #선로 모델 파일, 비우면 저장소의 track.json
-  base_speed_kmh: float = 45.0 #기준 속도 (통과 열차 접근속도, 미진입 열차 도착 추정, recover 하한)
-  line_speed_kmh: float = 90.0 #최고 주행속도 (지연 발생시)
+  base_speed_kmh: float = 45.0 #기준 속도 (통과 열차 접근속도, 미진입 열차 도착 추정, base 정책, recover 시작)
+  line_speed_kmh: float = 90.0 #선로 최고속도 (공개 자료의 용산~청량리 상한, 실측 아님). Beam recover 상한
   #기본 속도 정책은 시간표 추종이다. 예정 도착보다 이 시간만큼 앞을 목표로 남은 구간 속도를 매 단계 다시 계산한다.
   schedule_margin_s: float = 0.0
   schedule_min_speed_kmh: float = 20.0 #시간표보다 앞설 때도 이 속도 아래로는 늦추지 않는다
-  #늦은 열차의 기본 회복 상한: max(이 값, 지금 시간표 구간의 시간표 순항속도). 12/07-12/11 실측에서 45가 가장 잘 맞았다(MAE 34.5 s).
-  #더 빠른 회복(최대 line_speed_kmh)은 Beam이 recover 정책으로만 고른다.
+  #늦은 열차의 기본 회복 상한: max(이 값, 지금 시간표 구간의 시간표 순항속도).
+  #속도 실측값이 아니라 왕십리~청량리 모델을 12/07-12/11 지연에 맞춘 값이다(MAE 34.5 s). observed_recovery를 켜면 쓰지 않는다.
   recovery_speed_kmh: float = 45.0
   #정지거리 = 반응시간*주행속도 + 열차 정지거리 + 추가 안전거리
   reaction_s: float = 1.0 #반응시간
@@ -52,13 +52,14 @@ class Config:
   entry_weight: float = 1.0
   arrival_weight: float = 1.0
   station_weight: float = 1.0  # 역별 시간표 시각(times) 편차 가중치. 역마다 |실제-예정|에 곱한다
-  # 켜면 실측처럼 늦어도 역 사이를 시간표 속도보다 빨리 달리지 않는다(FCFS·Beam 모두, recovery_speed_kmh 하한 없음).
-  # 실측 7일: 용산 지연 60 s 이상 열차의 역간 주행시간 중앙값이 시간표와 -4~+4 s 차이다.
+  #실측 반영 스위치(기본은 모두 꺼짐)
+  #observed_recovery: 늦어도 역 사이를 시간표 속도보다 빨리 달리지 않는다(FCFS·Beam 모두, recovery_speed_kmh 하한 없음).
+  #  실측 7일: 용산 지연 60 s 이상 열차의 역간 주행시간 중앙값이 시간표와 -4~+4 s 차이다.
+  #beam_line_speed: observed_recovery를 켠 채 Beam의 recover·follow만 line_speed_kmh까지 허용한다(관제가 회복 운전을 지시하는 가정, Beam 효과의 상한).
+  #observed_dwell: 경의중앙 중간역에 실측 추가 정차시간(dwell.py)을 더한다.
   observed_recovery: bool = False
-  # observed_recovery를 켠 채 Beam의 recover·follow만 line_speed_kmh까지 가속을 허용한다(관제가 회복 운전을 지시하는 가정).
-  # 회복은 구간 시간표 속도에서 시작해 지연에 비례해 올린다. Beam 효과의 상한을 볼 때 쓴다.
   beam_line_speed: bool = False
-  observed_dwell: bool = False  # 실측 역별 추가 정차시간(dwell.py)을 쓴다. 기본은 꺼서 시간표 정차시간만 선다
+  observed_dwell: bool = False
   unfinished_wait_weight: float = 0.01
   max_simulation_s: float = 172800.0
   snapshot_s: float = 5.0

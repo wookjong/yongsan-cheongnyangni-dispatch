@@ -1,0 +1,18 @@
+[
+  {
+    "train_id": "K6026",
+    "kind": "departure",
+    "duration_s": 300
+  },
+  {
+    "train_id": "K5701",
+    "kind": "stop",
+    "duration_s": 300,
+    "at_position_m": 5629
+  },
+  {
+    "train_id": "K5035",
+    "kind": "departure",
+    "duration_s": 60
+  }
+]
