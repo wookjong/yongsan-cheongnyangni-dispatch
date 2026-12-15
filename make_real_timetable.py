@@ -4,7 +4,7 @@
 - 경의중앙·ITX-청춘: 용산 출발과 청량리 도착이 있는 열차. 역에 도착 시각이 있으면 정차, 없으면 통과다.
 - KTX: 시각표에 용산~왕십리 시각이 없다(통과). 서울 출발에서 모델의 서울역 접근 주행시간을 더해 용산 통과 시각으로 둔다(가정).
   청량리 시각은 출발이라(강릉행) 모델의 KTX 청량리 정차시간(track.json, 120 s)을 빼 도착으로 둔다(가정).
-  금토일 운행 열차와 청량리 출발 열차는 뺀다.
+  금토일 운행 열차와 청량리 출발 열차는 뺀다. 시각이 같은 두 편(KTX-이음 병결 운행, 예: 705·807)은 길이 2배인 한 열차로 합친다.
 - 수인분당: 청량리까지 가는 열차만(왕십리 출발 -> 청량리 도착).
 - 서빙고: 경의중앙이 서 있는 동안 다른 열차가 서빙고를 지나가면 대피선(sb_loop=1)을 쓴다고 본다.
   KTX의 서빙고 통과 시각은 용산 통과~청량리 도착을 거리 비율로 나눠 이 판정에만 쓴다.
@@ -72,6 +72,21 @@ def main_line(sheet):
   return rows
 
 
+def couple(rows):
+  # 서울 출발·청량리 시각이 같은 KTX 두 편은 붙여 달리는 한 열차다.
+  merged, seen = [], {}
+  for row in rows:
+    key = (row["train_type"], row["scheduled_departure"], row["scheduled_arrival"])
+    if row["train_type"] == "KTX" and key in seen:
+      first = seen[key]
+      first["train_id"] += "+" + row["train_id"].removeprefix("KTX")
+      first["length_m"] = 2 * VEHICLES["KTX"].length_m
+      continue
+    seen[key] = row
+    merged.append(row)
+  return merged
+
+
 def suin(sheet):
   rows = []
   for r in sheet.iter_rows(min_row=3, values_only=True):
@@ -83,16 +98,16 @@ def suin(sheet):
 
 def main():
   book = openpyxl.load_workbook(SOURCE, read_only=True, data_only=True)
-  rows = main_line(book["평일_용산→청량리"]) + suin(book["수인분당_왕십리청량리"])
+  rows = couple(main_line(book["평일_용산→청량리"])) + suin(book["수인분당_왕십리청량리"])
   rows.sort(key=lambda r: (r["scheduled_departure"], r["train_id"]))
   out = Path(__file__).parent / "data" / "real_weekday_dn.csv"
   with out.open("w", encoding="utf-8-sig", newline="") as stream:
     writer = csv.writer(stream)
-    writer.writerow(["train_id", "train_type", "scheduled_departure", "scheduled_arrival", "origin", "stops", "sb_loop", "times"])
+    writer.writerow(["train_id", "train_type", "scheduled_departure", "scheduled_arrival", "origin", "stops", "sb_loop", "times", "length_m"])
     for r in rows:
       writer.writerow([r["train_id"], r["train_type"], clock(r["scheduled_departure"]), clock(r["scheduled_arrival"]),
                        r["origin"], " ".join(r["stops"]) or "-", int(r.get("loop", False)),
-                       " ".join(f"{c}={clock(t)}" for c, t in r["times"].items())])
+                       " ".join(f"{c}={clock(t)}" for c, t in r["times"].items()), r.get("length_m", "")])
   print(out, len(rows))
 
 

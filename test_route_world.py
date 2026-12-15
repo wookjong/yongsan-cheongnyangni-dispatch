@@ -225,6 +225,17 @@ class TimetableTests(unittest.TestCase):
     # 시간표 추종 속도라서 옥수에 2분 일찍 와서 기다리지 않고, 앞 구간을 천천히 달린다.
     self.assertLess(got["OS"][1] - got["OS"][0], 60)
 
+  def test_uneven_real_timetable_kept(self):
+    # 실제 시간표는 역 사이마다 배정 시간이 고르지 않다. 회복 상한을 구간별 시간표 속도로 두므로 혼자 달리면 정시다.
+    services = load_timetable(Path(__file__).parent / "data" / "real_weekday_dn.csv", VEHICLES, CONFIG)
+    self.assertEqual(len(services), 134)  # KTX-이음 병결 6쌍은 한 열차(길이 301 m)
+    for ident in ("K5003", "S2003"):
+      world = World([s for s in services if s.id == ident], CONFIG)
+      finish(world)
+      train = world.trains[ident]
+      self.assertLessEqual(abs(train.arrived - train.service.arrival), 2, ident)
+      self.assertLessEqual(station_deviation(world, train), 6 * 10, ident)
+
   def test_ktx_passing_time(self):
     free = World([service("K", "KTX")], CONFIG)
     frames, _ = finish(free)
