@@ -41,9 +41,6 @@ class Route:
     # 위치 x(m)를 포함하는 Segment 번호다. 경로 밖은 처음·마지막 Segment로 붙인다.
     return min(max(bisect.bisect_right(self.starts, x) - 1, 0), len(self.segments) - 1)
 
-  def segment_at(self, x):
-    return self.segments[self.index(x)]
-
 
 def load_track(path=TRACK_FILE):
   with open(path, encoding="utf-8-sig") as stream:
