@@ -9,6 +9,7 @@ import copy
 import math
 from dataclasses import dataclass, field, replace
 
+from .dwell import extra_dwell
 from .track import TRACK_FILE, build_route, conflict_map, end_code, load_track, service_defaults, terminal_platform
 
 EPS = 1e-6
@@ -72,6 +73,7 @@ class Path:
   terminal_s: float  # 청량리 정차 + 회차 시간
   ids: frozenset
   slow: tuple = ()  # 운전 목표 서행 구간 (시작 x, 끝 x, km/h)
+  extras: tuple = ()  # 중간역별 실측 추가 정차시간(dwell.py). 시간표 추종 속도에는 넣지 않는다
 
   def legs(self, x, next_stop, end=None):
     # x에서 남은 정차 위치까지의 구간 거리 목록이다. 마지막은 end(기본 청량리)까지다.
@@ -189,8 +191,9 @@ class World:
     terminal = 0 if through else s.terminal_dwell_s + info.get("turn_s", 0)
     slow = tuple((route.stops[z["station"]] - offset, route.stops[z["station"]] - offset + z["length_m"], z["kmh"])
                  for z in t.get("slow_zones", ()) if s.kind in z["kinds"] and route.stops.get(z["station"], -1) >= offset)
+    extras = tuple(extra_dwell(s.kind, c) if self.config.observed_dwell else 0 for c in codes)
     return Path(route, offset, merge, stops, dwells, timed, route.stops[end] - offset,
-                route.length_m - offset, through, terminal, frozenset(x.id for x in route.segments), slow)
+                route.length_m - offset, through, terminal, frozenset(x.id for x in route.segments), slow, extras)
 
   def start_speed(self, service):
     # 접근 선로 시작 속도(km/h)다. 서울역처럼 정해져 있으면 그 값, 없으면 열차의 통과 속도다.
@@ -421,7 +424,8 @@ class World:
     cruise = sum(legs) / speed
     acceleration_loss = max(0, speed - v) ** 2 / (2 * a * speed) + n * speed / (2 * a)
     braking_loss = (n + (not path.through)) * speed / (2 * b)
-    return cruise + acceleration_loss + braking_loss + sum(path.dwells[nxt:]) + held + path.slow_time(x, path.arrival_x, speed)
+    stops = sum(path.dwells[nxt:]) + sum(path.extras[nxt:])
+    return cruise + acceleration_loss + braking_loss + stops + held + path.slow_time(x, path.arrival_x, speed)
 
   def minimum_time(self, train, speed_kmh=None, end=None, entry=False):
     """최고속도(또는 speed_kmh)까지 가속 -> 순항 -> 정지 제동을 남은 정차역마다 반복해 가장 빨리 달리는 시간이다.
@@ -438,6 +442,7 @@ class World:
     legs = path.legs(x, nxt, end)
     here = path.stops.index(end) if end in path.stops else -1
     total = held + path.dwell_before(nxt, end) + (path.dwells[here] if here >= nxt else 0)
+    total += sum(e for s, e in zip(path.stops[nxt:], path.extras[nxt:]) if s < end + 1e-6)
     for i, d in enumerate(legs):
       last = i == len(legs) - 1
       total += leg_time(d, v0, cap, a, b, brake=not last or (stop and not (path.through and end == path.arrival_x)))
@@ -684,7 +689,8 @@ class World:
         self.note("ENTRY", train.id, actual_time_s=train.entered)
       if train.next_stop < len(path.stops) and x >= path.stops[train.next_stop] - 0.02 and v < 0.05:
         train.x, train.v = path.stops[train.next_stop], 0.0
-        train.stop_until = max(self.t + c.dt_s + path.dwells[train.next_stop], path.depart_time(train.x))
+        dwell = path.dwells[train.next_stop] + path.extras[train.next_stop]
+        train.stop_until = max(self.t + c.dt_s + dwell, path.depart_time(train.x) + path.extras[train.next_stop])
         train.next_stop += 1
         self.note("STOP", train.id, position_m=train.x)
       # 시간표 역을 떠나거나 통과한 시각을 기록한다(정차역은 출발, 통과역은 통과 시각).

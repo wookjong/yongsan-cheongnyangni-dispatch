@@ -52,6 +52,7 @@ class Config:
   entry_weight: float = 1.0
   arrival_weight: float = 1.0
   station_weight: float = 1.0  # 역별 시간표 시각(times) 편차 가중치. 역마다 |실제-예정|에 곱한다
+  observed_dwell: bool = True  # 실측 역별 추가 정차시간(dwell.py)을 쓴다. 끄면 시간표 정차시간만 선다
   unfinished_wait_weight: float = 0.01
   max_simulation_s: float = 172800.0
   snapshot_s: float = 5.0
