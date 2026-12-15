@@ -1,0 +1,354 @@
+[
+  {
+    "kind": "speed",
+    "train_id": "G00",
+    "value": "recover",
+    "predicted_delay_s": 115.13184603467016,
+    "time_s": 25375.298512701338,
+    "reasons": [
+      "MAX_UPDATE_INTERVAL"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G00",
+    "value": "recover",
+    "predicted_delay_s": 83.86994127276557,
+    "time_s": 25585.298512701338,
+    "reasons": [
+      "MAX_UPDATE_INTERVAL"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G00",
+    "value": "recover",
+    "predicted_delay_s": 43.012798415624275,
+    "time_s": 25729.298512701338,
+    "reasons": [
+      "APPROACH",
+      "PLAN_DUE"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "K00",
+    "value": "recover",
+    "predicted_delay_s": 91.07999618064787,
+    "time_s": 25880.298512701338,
+    "reasons": [
+      "MAX_UPDATE_INTERVAL"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "K00",
+    "value": "recover",
+    "predicted_delay_s": 33.14118651868921,
+    "time_s": 26066.298512701338,
+    "reasons": [
+      "APPROACH",
+      "PLAN_DUE"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G01",
+    "value": "recover",
+    "predicted_delay_s": -10.130058727234427,
+    "time_s": 26066.298512701338,
+    "reasons": [
+      "APPROACH",
+      "PLAN_DUE"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G02",
+    "value": "recover",
+    "predicted_delay_s": 120.64114462323778,
+    "time_s": 26096.298512701338,
+    "reasons": [
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G00",
+    "value": "recover",
+    "predicted_delay_s": 14.227084129910509,
+    "time_s": 26411.298512701338,
+    "reasons": [
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G02",
+    "value": "recover",
+    "predicted_delay_s": 21.84607893737848,
+    "time_s": 26441.298512701338,
+    "reasons": [
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G01",
+    "value": "follow",
+    "predicted_delay_s": -10.915773012948193,
+    "time_s": 26501.298512701338,
+    "reasons": [
+      "APPROACH",
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED",
+      "PLAN_DUE"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G03",
+    "value": "recover",
+    "predicted_delay_s": 192.13184603467016,
+    "time_s": 26501.298512701338,
+    "reasons": [
+      "APPROACH",
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED",
+      "PLAN_DUE"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G02",
+    "value": "recover",
+    "predicted_delay_s": 78.3485198660419,
+    "time_s": 26591.298512701338,
+    "reasons": [
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G03",
+    "value": "recover",
+    "predicted_delay_s": 192.13184603467016,
+    "time_s": 26591.298512701338,
+    "reasons": [
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G01",
+    "value": "recover",
+    "predicted_delay_s": 3.973566779470275,
+    "time_s": 26621.298512701338,
+    "reasons": [
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "K00",
+    "value": "follow",
+    "predicted_delay_s": 109.95245013909152,
+    "time_s": 26651.298512701338,
+    "reasons": [
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G02",
+    "value": "follow",
+    "predicted_delay_s": 65.48574976844247,
+    "time_s": 26651.298512701338,
+    "reasons": [
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "K00",
+    "value": "recover",
+    "predicted_delay_s": 200.46742022928447,
+    "time_s": 26681.298512701338,
+    "reasons": [
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G02",
+    "value": "recover",
+    "predicted_delay_s": 67.05467410992424,
+    "time_s": 26681.298512701338,
+    "reasons": [
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G03",
+    "value": "follow",
+    "predicted_delay_s": 166.86994127276557,
+    "time_s": 26681.298512701338,
+    "reasons": [
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G01",
+    "value": "base",
+    "predicted_delay_s": -6.805695165974612,
+    "time_s": 26711.298512701338,
+    "reasons": [
+      "CATCH_UP"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G03",
+    "value": "recover",
+    "predicted_delay_s": 136.00439505427858,
+    "time_s": 26711.298512701338,
+    "reasons": [
+      "CATCH_UP"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "K00",
+    "value": "follow",
+    "predicted_delay_s": 217.5571630721679,
+    "time_s": 26801.298512701338,
+    "reasons": [
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G02",
+    "value": "follow",
+    "predicted_delay_s": 24.632065268800943,
+    "time_s": 26801.298512701338,
+    "reasons": [
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G01",
+    "value": "recover",
+    "predicted_delay_s": -4.455182786718069,
+    "time_s": 26801.298512701338,
+    "reasons": [
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "K00",
+    "value": "recover",
+    "predicted_delay_s": 258.83281992717093,
+    "time_s": 26870.298512701338,
+    "reasons": [
+      "CATCH_UP"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G03",
+    "value": "recover",
+    "predicted_delay_s": 119.90803651086026,
+    "time_s": 26870.298512701338,
+    "reasons": [
+      "CATCH_UP"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G02",
+    "value": "recover",
+    "predicted_delay_s": 66.53924178843954,
+    "time_s": 26900.298512701338,
+    "reasons": [
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G03",
+    "value": "follow",
+    "predicted_delay_s": 82.36231966606647,
+    "time_s": 26930.298512701338,
+    "reasons": [
+      "CATCH_UP",
+      "CONSTRAINT_CLEARED"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G03",
+    "value": "recover",
+    "predicted_delay_s": 99.62708412991196,
+    "time_s": 27020.298512701338,
+    "reasons": [
+      "ARRIVAL"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G02",
+    "value": "recover",
+    "predicted_delay_s": 62.59480899763366,
+    "time_s": 27080.298512701338,
+    "reasons": [
+      "MAX_UPDATE_INTERVAL"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G03",
+    "value": "recover",
+    "predicted_delay_s": 64.53660793943345,
+    "time_s": 27170.298512701338,
+    "reasons": [
+      "ARRIVAL"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G03",
+    "value": "recover",
+    "predicted_delay_s": 21.19375079657766,
+    "time_s": 27350.298512701338,
+    "reasons": [
+      "MAX_UPDATE_INTERVAL"
+    ]
+  },
+  {
+    "kind": "speed",
+    "train_id": "G03",
+    "value": "recover",
+    "predicted_delay_s": 15.227084129910509,
+    "time_s": 27470.298512701338,
+    "reasons": [
+      "MAX_UPDATE_INTERVAL"
+    ]
+  }
+]

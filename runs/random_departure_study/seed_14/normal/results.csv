@@ -1,0 +1,6 @@
+﻿train_id,train_type,weight,effective_weight,scheduled_departure,scheduled_arrival,actual_departure,actual_arrival,scheduled_departure_s,scheduled_arrival_s,actual_departure_s,actual_arrival_s,departure_deviation_s,arrival_deviation_s,station_deviation_s,stopped_time_s,clearance_s,state
+G00,GYEONGUI,1.0,1.0002777777777778,07:00:00,07:22:04,07:00:00,07:22:05,25200.0,26524.0,25200.0,26525.0,0.0,1.0,101.0,217.0,26555.0,DONE
+G01,GYEONGUI,1.0,1.0,07:06:00,07:31:04,07:06:00,07:31:04,25560.0,27064.0,25560.0,27064.0,0.0,0.0,33.0,217.0,27094.0,DONE
+K00,KTX,3.0,74.05333333333333,07:09:30,07:27:04,07:09:30,07:31:56,25770.0,26824.0,25770.0,27116.0,0.0,292.0,991.0,247.0,27236.0,DONE
+G02,ITX,2.0,5.555555555555555,07:12:00,07:32:22,07:12:00,07:33:42,25920.0,27142.0,25920.0,27222.0,0.0,80.0,310.0,209.0,27282.0,DONE
+G03,GYEONGUI,1.0,1.0002777777777778,07:18:00,07:40:04,07:18:00,07:40:05,26280.0,27604.0,26280.0,27605.0,0.0,1.0,101.0,217.0,27635.0,DONE

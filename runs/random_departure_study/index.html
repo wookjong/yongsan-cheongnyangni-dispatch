@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Randomized dispatch delay study</title>
+<style>
+:root { color-scheme: light dark; }
+.report { max-width: 1080px; margin: 0 auto; padding: 24px; color: var(--vscode-foreground, CanvasText); font: 14px/1.55 var(--vscode-font-family, system-ui, sans-serif); }
+h1,h2,h3 { line-height: 1.2; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); margin: 8px 0; }
+h2 { font-size: 1.35rem; margin-top: 32px; }
+h3 { font-size: 1rem; }
+.muted { color: var(--vscode-descriptionForeground, GrayText); }
+.eyebrow { color: var(--vscode-charts-blue, #3b82f6); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+nav { display: flex; flex-wrap: wrap; gap: 16px; margin: 18px 0 24px; }
+a { color: var(--vscode-textLink-foreground, LinkText); }
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.panel,.metric { background: var(--vscode-editorWidget-background, Canvas); border: 1px solid var(--vscode-widget-border, currentColor); border-radius: 8px; padding: 14px; }
+.metric strong { display: block; font-size: 1.3rem; margin: 4px 0; }
+.metric span { color: var(--vscode-descriptionForeground, GrayText); }
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.flow section { border-left: 3px solid var(--vscode-charts-blue, #3b82f6); padding: 8px 12px; background: var(--vscode-editorWidget-background, Canvas); }
+.formula { overflow-x: auto; padding: 10px 14px; border-radius: 6px; background: var(--vscode-editorWidget-background, Canvas); font-family: var(--vscode-editor-font-family, monospace); }
+.chart { overflow-x: auto; padding: 12px; }
+svg { display: block; width: min(100%, 900px); min-width: 740px; height: auto; }
+.svg-head { fill: currentColor; font: 600 13px var(--vscode-font-family, system-ui, sans-serif); }
+.svg-label { fill: var(--vscode-descriptionForeground, GrayText); font: 12px var(--vscode-font-family, system-ui, sans-serif); }
+.gridline { stroke: var(--vscode-widget-border, currentColor); stroke-opacity: .35; stroke-dasharray: 3 4; }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; margin: 8px 0; }
+.swatch { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 6px; border-radius: 3px; }
+.blue { background: var(--vscode-charts-blue, #3b82f6); }
+.green { background: var(--vscode-charts-green, #22a06b); }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 780px; }
+th,td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--vscode-widget-border, currentColor); white-space: nowrap; }
+th:first-child,td:first-child { text-align: left; }
+thead th { color: var(--vscode-descriptionForeground, GrayText); }
+.callout { border-left: 4px solid var(--vscode-charts-orange, #d18616); padding: 10px 14px; background: var(--vscode-editorWidget-background, Canvas); }
+code { font-family: var(--vscode-editor-font-family, monospace); }
+@media (max-width: 600px) { .report { padding: 12px; } }
+</style>
+</head>
+<body>
+<main class="report">
+<header>
+<div class="eyebrow">Paired simulation study | seeds 11-20</div>
+<h1>When does an overtake actually help?</h1>
+<p class="muted">A 10-seed randomized departure-delay experiment using a compact five-train slice of the repository's synthetic 30-minute timetable. Both Beam runs receive identical delays per seed; the only intended comparison is permission to use the existing Seobinggo (SB) passing siding.</p>
+</header>
+<nav aria-label="Report sections"><a href="#benchmarks">Benchmarks</a><a href="#algorithm">Algorithm</a><a href="#seed-results">Per-seed results</a><a href="#method">Method and limits</a></nav>
+<section id="benchmarks">
+<h2>At a glance</h2>
+<div class="metric-grid">
+<div class="metric"><span>Weighted schedule-deviation score</span><strong>54,977 to 33,762</strong><span>38.6% lower on average across all paired runs</span></div>
+<div class="metric"><span>Summed positive arrival lateness</span><strong>216.0 s to 127.8 s</strong><span>40.8% lower; 88.2 fewer late-seconds per five trains</span></div>
+<div class="metric"><span>Overtaking decisions</span><strong>4 / 10 cases</strong><span>Six other cases retained the no-overtake plan</span></div>
+<div class="metric"><span>Safety and completion</span><strong>0 violations</strong><span>All 20 Beam runs completed every train</span></div>
+</div>
+<p class="muted">The weighted score is an objective value, not seconds. Its reduction was 38.6% comparing mean scores (the mean of per-seed percentage gains is 37.3%). Arrival lateness is the more intuitive time-based benchmark.</p>
+</section>
+<section id="algorithm">
+<h2>What the scheduler does</h2>
+<div class="flow">
+<section><h3>1 | Detect a real constraint</h3><p>A running follower is held by a leader; the leader has not passed the SB siding switch and is scheduled to stop at SB.</p></section>
+<section><h3>2 | Add one route candidate</h3><p>Try routing that leader through the existing siding and estimate the extra dwell needed for the follower to clear it.</p></section>
+<section><h3>3 | Simulate both plans</h3><p>Run the candidate and current plan through safety checks with an extended horizon (up to 1,800 s) so the downstream effect is visible.</p></section>
+<section><h3>4 | Keep only a gain</h3><p>Choose the siding only if its weighted cost is strictly lower. Otherwise preserve the current schedule and route.</p></section>
+</div>
+<p>Priority rises quadratically with predicted positive lateness:</p>
+<div class="formula">effective_weight = base_weight * (1 + (max(0, predicted_arrival_lateness_s) / 60) ** 2)</div>
+<p class="muted">That weight scales the existing departure, arrival, station-time, and unfinished-wait costs. The track model has one physical passing siding (SB); this experiment adds no assumed siding locations.</p>
+</section>
+<section id="seed-results">
+<h2>Results by seed</h2>
+<p>Each pair is normalized to its own "without overtaking" score (=100). Smaller "with overtaking" bars mean a lower weighted schedule-deviation score.</p>
+<div class="legend"><span><i class="swatch blue"></i>Without siding option (index 100)</span><span><i class="swatch green"></i>With siding option (relative index)</span></div>
+<div class="panel chart"><svg role="img" aria-labelledby="chart-title chart-desc" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg">
+<title id="chart-title">Weighted score index by seed</title>
+<desc id="chart-desc">Each seed uses its no-overtaking score as 100. Blue bars are without overtaking; green bars are with overtaking.</desc>
+<defs><pattern id="baseline" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="var(--vscode-charts-blue, #3b82f6)"/><path d="M0 8L8 0" stroke="rgba(255,255,255,.42)"/></pattern>
+<pattern id="overtake" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="var(--vscode-charts-green, #22a06b)"/><path d="M0 8L8 0" stroke="rgba(255,255,255,.42)"/></pattern></defs>
+<text x="240" y="20" class="svg-head">Relative weighted schedule-deviation score (lower is better)</text>
+<line x1="240.0" y1="28" x2="240.0" y2="565" class="gridline"/>
+<text x="240.0" y="584" text-anchor="middle" class="svg-label">0</text>
+<line x1="367.5" y1="28" x2="367.5" y2="565" class="gridline"/>
+<text x="367.5" y="584" text-anchor="middle" class="svg-label">25</text>
+<line x1="495.0" y1="28" x2="495.0" y2="565" class="gridline"/>
+<text x="495.0" y="584" text-anchor="middle" class="svg-label">50</text>
+<line x1="622.5" y1="28" x2="622.5" y2="565" class="gridline"/>
+<text x="622.5" y="584" text-anchor="middle" class="svg-label">75</text>
+<line x1="750.0" y1="28" x2="750.0" y2="565" class="gridline"/>
+<text x="750.0" y="584" text-anchor="middle" class="svg-label">100</text>
+<text x="12" y="56" class="svg-head">Seed 11</text>
+<text x="112" y="50" class="svg-label">No overtake</text>
+<rect x="240" y="38" width="509.99999999999994" height="12" rx="3" fill="url(#baseline)"/>
+<text x="758.0" y="48" class="svg-label">100</text>
+<text x="112" y="72" class="svg-label">With overtake</text>
+<rect x="240" y="60" width="31.0" height="12" rx="3" fill="url(#overtake)"/>
+<text x="278.95541630464015" y="70" class="svg-label">6.1</text>
+<text x="12" y="109" class="svg-head">Seed 12</text>
+<text x="112" y="103" class="svg-label">No overtake</text>
+<rect x="240" y="91" width="509.99999999999994" height="12" rx="3" fill="url(#baseline)"/>
+<text x="758.0" y="101" class="svg-label">100</text>
+<text x="112" y="125" class="svg-label">With overtake</text>
+<rect x="240" y="113" width="510.0" height="12" rx="3" fill="url(#overtake)"/>
+<text x="758.0" y="123" class="svg-label">100.0</text>
+<text x="12" y="162" class="svg-head">Seed 13</text>
+<text x="112" y="156" class="svg-label">No overtake</text>
+<rect x="240" y="144" width="509.99999999999994" height="12" rx="3" fill="url(#baseline)"/>
+<text x="758.0" y="154" class="svg-label">100</text>
+<text x="112" y="178" class="svg-label">With overtake</text>
+<rect x="240" y="166" width="33.6" height="12" rx="3" fill="url(#overtake)"/>
+<text x="281.6073882155591" y="176" class="svg-label">6.6</text>
+<text x="12" y="215" class="svg-head">Seed 14</text>
+<text x="112" y="209" class="svg-label">No overtake</text>
+<rect x="240" y="197" width="509.99999999999994" height="12" rx="3" fill="url(#baseline)"/>
+<text x="758.0" y="207" class="svg-label">100</text>
+<text x="112" y="231" class="svg-label">With overtake</text>
+<rect x="240" y="219" width="510.0" height="12" rx="3" fill="url(#overtake)"/>
+<text x="758.0" y="229" class="svg-label">100.0</text>
+<text x="12" y="268" class="svg-head">Seed 15</text>
+<text x="112" y="262" class="svg-label">No overtake</text>
+<rect x="240" y="250" width="509.99999999999994" height="12" rx="3" fill="url(#baseline)"/>
+<text x="758.0" y="260" class="svg-label">100</text>
+<text x="112" y="284" class="svg-label">With overtake</text>
+<rect x="240" y="272" width="35.6" height="12" rx="3" fill="url(#overtake)"/>
+<text x="283.6384065562107" y="282" class="svg-label">7.0</text>
+<text x="12" y="321" class="svg-head">Seed 16</text>
+<text x="112" y="315" class="svg-label">No overtake</text>
+<rect x="240" y="303" width="509.99999999999994" height="12" rx="3" fill="url(#baseline)"/>
+<text x="758.0" y="313" class="svg-label">100</text>
+<text x="112" y="337" class="svg-label">With overtake</text>
+<rect x="240" y="325" width="510.0" height="12" rx="3" fill="url(#overtake)"/>
+<text x="758.0" y="335" class="svg-label">100.0</text>
+<text x="12" y="374" class="svg-head">Seed 17</text>
+<text x="112" y="368" class="svg-label">No overtake</text>
+<rect x="240" y="356" width="509.99999999999994" height="12" rx="3" fill="url(#baseline)"/>
+<text x="758.0" y="366" class="svg-label">100</text>
+<text x="112" y="390" class="svg-label">With overtake</text>
+<rect x="240" y="378" width="510.0" height="12" rx="3" fill="url(#overtake)"/>
+<text x="758.0" y="388" class="svg-label">100.0</text>
+<text x="12" y="427" class="svg-head">Seed 18</text>
+<text x="112" y="421" class="svg-label">No overtake</text>
+<rect x="240" y="409" width="509.99999999999994" height="12" rx="3" fill="url(#baseline)"/>
+<text x="758.0" y="419" class="svg-label">100</text>
+<text x="112" y="443" class="svg-label">With overtake</text>
+<rect x="240" y="431" width="38.2" height="12" rx="3" fill="url(#overtake)"/>
+<text x="286.21194564344506" y="441" class="svg-label">7.5</text>
+<text x="12" y="480" class="svg-head">Seed 19</text>
+<text x="112" y="474" class="svg-label">No overtake</text>
+<rect x="240" y="462" width="509.99999999999994" height="12" rx="3" fill="url(#baseline)"/>
+<text x="758.0" y="472" class="svg-label">100</text>
+<text x="112" y="496" class="svg-label">With overtake</text>
+<rect x="240" y="484" width="510.0" height="12" rx="3" fill="url(#overtake)"/>
+<text x="758.0" y="494" class="svg-label">100.0</text>
+<text x="12" y="533" class="svg-head">Seed 20</text>
+<text x="112" y="527" class="svg-label">No overtake</text>
+<rect x="240" y="515" width="509.99999999999994" height="12" rx="3" fill="url(#baseline)"/>
+<text x="758.0" y="525" class="svg-label">100</text>
+<text x="112" y="549" class="svg-label">With overtake</text>
+<rect x="240" y="537" width="510.0" height="12" rx="3" fill="url(#overtake)"/>
+<text x="758.0" y="547" class="svg-label">100.0</text>
+</svg></div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Seed</th><th>Mean sampled departure delay (s)</th><th>Score: no siding</th><th>Score: siding option</th><th>Score improvement</th><th>Arrival lateness s: no / with</th><th>Overtake decisions</th><th>Selected</th></tr></thead>
+<tbody><tr><th scope="row">11</th><td>150.6</td><td>57,412</td><td>3,485</td><td>93.9%</td><td>245.4 / 3.4</td><td>1</td><td>With siding</td></tr>
+<tr><th scope="row">12</th><td>155.0</td><td>52,823</td><td>52,823</td><td>0.0%</td><td>212.9 / 212.9</td><td>0</td><td>Baseline</td></tr>
+<tr><th scope="row">13</th><td>156.0</td><td>56,783</td><td>3,742</td><td>93.4%</td><td>199.7 / 10.3</td><td>1</td><td>With siding</td></tr>
+<tr><th scope="row">14</th><td>153.6</td><td>53,438</td><td>53,438</td><td>0.0%</td><td>195.6 / 195.6</td><td>0</td><td>Baseline</td></tr>
+<tr><th scope="row">15</th><td>159.3</td><td>56,723</td><td>3,964</td><td>93.0%</td><td>212.3 / 1.8</td><td>1</td><td>With siding</td></tr>
+<tr><th scope="row">16</th><td>151.8</td><td>54,984</td><td>54,984</td><td>0.0%</td><td>224.6 / 224.6</td><td>0</td><td>Baseline</td></tr>
+<tr><th scope="row">17</th><td>153.2</td><td>54,453</td><td>54,453</td><td>0.0%</td><td>197.3 / 197.3</td><td>0</td><td>Baseline</td></tr>
+<tr><th scope="row">18</th><td>167.9</td><td>56,667</td><td>4,246</td><td>92.5%</td><td>246.2 / 6.2</td><td>1</td><td>With siding</td></tr>
+<tr><th scope="row">19</th><td>120.9</td><td>50,656</td><td>50,656</td><td>0.0%</td><td>204.7 / 204.7</td><td>0</td><td>Baseline</td></tr>
+<tr><th scope="row">20</th><td>151.1</td><td>55,827</td><td>55,827</td><td>0.0%</td><td>221.4 / 221.4</td><td>0</td><td>Baseline</td></tr></tbody>
+</table>
+</div>
+</section>
+<section id="method">
+<h2>How to read this experiment</h2>
+<div class="panel">
+<ul>
+<li><strong>Test set:</strong> train IDs G00, G01, K00, G02, G03 from <code>tests/data/route_sample_30min.csv</code>; 5 trains * 10 seeds = 50 sampled departure delays.</li>
+<li><strong>Delay sampling:</strong> Gaussian draws truncated to [0, 1,800] s; configured mean 161.4 s and SD 31.9 s. The realized 50-draw mean was 151.9 s (sample SD 31.9 s; range 76.5 to 209.8 s).</li>
+<li><strong>Paired controls:</strong> for each seed, an undelayed FCFS run provides a reference, then two Beam runs use the exact same train delays, with the SB option disabled or enabled.</li>
+<li><strong>Search settings:</strong> look-ahead 100 s, beam width 2, single worker, 30 s minimum and 60 s maximum update interval; overtake comparison horizon 1,800 s.</li>
+<li><strong>Delay beyond direct input:</strong> calculated per train as max(0, arrival shift vs. normal - injected departure delay). It was 0 s in both variants across this sample. Since every train was directly delayed, this is a residual indicator, not a causal measure of propagation to unaffected trains.</li>
+<li><strong>Interpretation:</strong> overtaking was beneficial in four seeds and the scheduler did not choose it in six. Those six were neutral because the existing plan was retained. Across this compact sample, summed arrival lateness fell by 88.2 s per scenario on average; do not generalize this small synthetic slice to a full operating day.</li>
+</ul>
+</div>
+<h2>Reproduce the experiment</h2>
+<p>Inputs and seed outputs are saved alongside this report. For a fresh run, use:</p>
+<div class="formula">python simulate.py random-departure-compare --timetable runs/random_departure_study/timetable.csv --config runs/random_departure_study/experiment_config.json --seeds 11 12 13 14 15 16 17 18 19 20 --workers 1 --out runs/random_departure_reproduction</div>
+<p class="muted">Run time depends on CPU and search settings. This paired test intentionally uses a five-train slice to keep the multi-seed sweep tractable.</p>
+</section>
+<footer class="muted"><p>Generated from the saved simulation outputs. Calibration caveat: the default Gaussian parameters come from documented day-level mean delays because raw train-by-train observed departure-delay samples are not present in the repository.</p></footer>
+</main>
+</body>
+</html>

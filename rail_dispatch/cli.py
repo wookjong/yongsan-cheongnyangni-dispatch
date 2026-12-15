@@ -6,7 +6,7 @@ import random
 import time
 from dataclasses import replace
 from pathlib import Path
-from .config import load_config
+from .config import effective_weight, load_config
 from .io import load_timetable, load_incidents
 from .physics import World, Unsafe
 from .search import Scheduler
@@ -138,26 +138,124 @@ def random_comparison(services, config, seeds, count, output, display="quiet"):
     writer.writeheader()
     writer.writerows(rows)
   gains = [r["beam_improvement_over_fcfs_percent"] for r in rows if r["beam_improvement_over_fcfs_percent"] is not None]
-
-  def worse(r):
-    # Beam이 FCFS보다 목적함수가 큰(나쁜) seed다.
-    return r["beam_weighted_time_deviation"] > r["fcfs_weighted_time_deviation"] + 1e-6
-
   result = {"seeds": list(seeds), "events_per_seed": count,
             "fcfs_weighted_time_deviation_mean": sum(r["fcfs_weighted_time_deviation"] for r in rows) / len(rows),
             "beam_weighted_time_deviation_mean": sum(r["beam_weighted_time_deviation"] for r in rows) / len(rows),
             "beam_improvement_percent_mean": sum(gains) / len(gains) if gains else None,
             "beam_improvement_percent_min": min(gains) if gains else None,
             "beam_improvement_percent_max": max(gains) if gains else None,
-            "beam_worse_than_fcfs_seeds": [r["seed"] for r in rows if worse(r)]}
+            "beam_worse_than_fcfs_seeds": [r["seed"] for r in rows if r["beam_weighted_time_deviation"] > r["fcfs_weighted_time_deviation"] + 1e-6]}
   json_write(root / "random_comparison.json", result)
+  return result
+
+
+def random_departure_services(services, config, seed):
+  # Every train receives a reproducible nonnegative Gaussian departure delay.
+  rng = random.Random(seed)
+  sampled = []
+  for service in services:
+    if config.random_departure_std_s == 0:
+      delay = min(config.random_departure_max_s, config.random_departure_mean_s)
+    else:
+      while True:
+        delay = rng.gauss(config.random_departure_mean_s, config.random_departure_std_s)
+        if 0 <= delay <= config.random_departure_max_s:
+          break
+    sampled.append(replace(service, departure_delay_s=delay, loop=False,
+                           loop_wait_s=0.0, yield_to=()))
+  return sampled
+
+
+def random_departure_comparison(services, config, seeds, output, display="quiet"):
+  # Paired seeds compare the same sampled delays with the SB siding enabled and disabled.
+  if not seeds:
+    raise ValueError("seeds must not be empty")
+  root = Path(output)
+  root.mkdir(parents=True, exist_ok=True)
+  rows = []
+  for seed in seeds:
+    print(f"SEED {seed}", flush=True)
+    folder = root / f"seed_{seed}"
+    folder.mkdir(parents=True, exist_ok=True)
+    normal = [replace(s, departure_delay_s=0, loop=False, loop_wait_s=0.0, yield_to=())
+              for s in services]
+    delayed = random_departure_services(services, config, seed)
+    json_write(folder / "departure_delays.json",
+               [{"train_id": s.id, "delay_s": s.departure_delay_s} for s in delayed])
+    baseline_world, _, _ = run(normal, replace(config, allow_overtake=False), [], folder / "normal",
+                               "fcfs", display)
+    runs = {}
+    propagation = {}
+    for label, allow_overtake in (("without_overtaking", False), ("with_overtaking", True)):
+      world, _, totals = run(delayed, replace(config, allow_overtake=allow_overtake), [],
+                             folder / label, "beam", display)
+      weighted_beyond_input, beyond_input = 0.0, 0.0
+      for ident, train in world.trains.items():
+        delta = train.arrived - baseline_world.trains[ident].arrived
+        excess = max(0.0, delta - train.service.departure_delay_s)
+        beyond_input += excess
+        weight = effective_weight(train.service.weight, train.arrived - train.service.arrival,
+                                  config.quadratic_weight_scale_s)
+        weighted_beyond_input += weight * excess
+      runs[label] = totals
+      propagation[label] = {"arrival_delay_beyond_departure_input_s": beyond_input,
+                            "weighted_arrival_delay_beyond_departure_input": weighted_beyond_input}
+    no_overtake = runs["without_overtaking"]
+    overtaking = runs["with_overtaking"]
+    chosen = "with_overtaking" if overtaking["weighted_time_deviation"] < no_overtake["weighted_time_deviation"] else "without_overtaking"
+    rows.append({
+      "seed": seed,
+      "sampled_departure_delay_mean_s": sum(s.departure_delay_s for s in delayed) / len(delayed),
+      "without_overtaking_weighted_deviation": no_overtake["weighted_time_deviation"],
+      "with_overtaking_weighted_deviation": overtaking["weighted_time_deviation"],
+      "weighted_deviation_improvement_percent": (
+        None if no_overtake["weighted_time_deviation"] == 0 else
+        100 * (no_overtake["weighted_time_deviation"] - overtaking["weighted_time_deviation"]) /
+        no_overtake["weighted_time_deviation"]),
+      "without_overtaking_total_arrival_lateness_s": no_overtake["total_arrival_lateness_s"],
+      "with_overtaking_total_arrival_lateness_s": overtaking["total_arrival_lateness_s"],
+      "overtake_decisions": overtaking["deviations"]["overtake"],
+      "without_overtaking_delay_beyond_input_s": propagation["without_overtaking"]["arrival_delay_beyond_departure_input_s"],
+      "with_overtaking_delay_beyond_input_s": propagation["with_overtaking"]["arrival_delay_beyond_departure_input_s"],
+      "without_overtaking_weighted_delay_beyond_input": propagation["without_overtaking"]["weighted_arrival_delay_beyond_departure_input"],
+      "with_overtaking_weighted_delay_beyond_input": propagation["with_overtaking"]["weighted_arrival_delay_beyond_departure_input"],
+      "selected": chosen,
+    })
+    json_write(folder / "comparison.json", {"without_overtaking": no_overtake,
+               "with_overtaking": overtaking, "propagation": propagation, "selected": chosen})
+  with (root / "random_departure_comparison.csv").open("w", encoding="utf-8-sig", newline="") as stream:
+    writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+  selected = [r["selected"] for r in rows]
+  result = {
+    "seeds": list(seeds),
+    "trains_per_seed": len(services),
+    "delay_distribution": {"family": "truncated_gaussian", "mean_s": config.random_departure_mean_s,
+                           "std_s": config.random_departure_std_s,
+                           "bounds_s": [0, config.random_departure_max_s]},
+    "without_overtaking_weighted_deviation_mean": sum(r["without_overtaking_weighted_deviation"] for r in rows) / len(rows),
+    "with_overtaking_weighted_deviation_mean": sum(r["with_overtaking_weighted_deviation"] for r in rows) / len(rows),
+    "weighted_deviation_improvement_percent_mean": sum(r["weighted_deviation_improvement_percent"] or 0 for r in rows) / len(rows),
+    "sampled_departure_delay_mean_s": sum(r["sampled_departure_delay_mean_s"] for r in rows) / len(rows),
+    "without_overtaking_total_arrival_lateness_mean_s": sum(r["without_overtaking_total_arrival_lateness_s"] for r in rows) / len(rows),
+    "with_overtaking_total_arrival_lateness_mean_s": sum(r["with_overtaking_total_arrival_lateness_s"] for r in rows) / len(rows),
+    "overtake_decisions_mean": sum(r["overtake_decisions"] for r in rows) / len(rows),
+    "without_overtaking_delay_beyond_input_mean_s": sum(r["without_overtaking_delay_beyond_input_s"] for r in rows) / len(rows),
+    "with_overtaking_delay_beyond_input_mean_s": sum(r["with_overtaking_delay_beyond_input_s"] for r in rows) / len(rows),
+    "without_overtaking_weighted_delay_beyond_input_mean": sum(r["without_overtaking_weighted_delay_beyond_input"] for r in rows) / len(rows),
+    "with_overtaking_weighted_delay_beyond_input_mean": sum(r["with_overtaking_weighted_delay_beyond_input"] for r in rows) / len(rows),
+    "overtaking_selected_seeds": sum(choice == "with_overtaking" for choice in selected),
+    "without_overtaking_selected_seeds": sum(choice == "without_overtaking" for choice in selected),
+  }
+  json_write(root / "random_departure_comparison.json", result)
   return result
 
 
 def parser():
   result = argparse.ArgumentParser(description="용산-청량리 이벤트 기반 Beam Search 배차 시뮬레이터")
-  commands = ("run", "compare", "random-scenario", "random-compare")
-  result.add_argument("command", choices=commands, nargs="?", default="run")
+  result.add_argument("command", choices=("run", "compare", "random-scenario", "random-compare",
+                                          "random-departure-compare"), nargs="?", default="run")
   result.add_argument("--timetable", default="examples/timetable.csv")
   result.add_argument("--config", default=None)
   result.add_argument("--scenario", default=None)
@@ -190,6 +288,9 @@ def main():
       print(f"Scenario: {Path(args.out) / 'scenario.json'}; seed={args.seed}")
     elif args.command == "random-compare":
       result = random_comparison(services, config, args.seeds, args.count, args.out, args.display)
+      print(json.dumps(result, ensure_ascii=False, indent=2))
+    elif args.command == "random-departure-compare":
+      result = random_departure_comparison(services, config, args.seeds, args.out, args.display)
       print(json.dumps(result, ensure_ascii=False, indent=2))
     elif args.command == "compare":
       result = comparison(services, config, incidents, args.out, args.display)

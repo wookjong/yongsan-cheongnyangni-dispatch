@@ -17,6 +17,7 @@ python simulate.py run --display live --speed 20
 | 평일 하루 전체(139편)를 FCFS로 실행 | `python simulate.py run --policy fcfs --timetable examples/real_weekday_dn.csv --display quiet --out runs/weekday` |
 | 정상·장애 상황을 FCFS·Beam으로 비교 | `python simulate.py compare --scenario examples/scenario.json --display quiet --out runs/comparison` |
 | 무작위 지연 시나리오 반복 비교 | `python simulate.py random-compare --seeds 1 2 3 --count 3 --display quiet --out runs/random` |
+| 무작위 출발 지연에서 대피선 추월 사용/미사용 비교 | `python simulate.py random-departure-compare --seeds 1 2 3 --display quiet --out runs/random_departures` |
 | 저장한 결과 다시 재생 | `python replay.py runs/weekday --speed 20` |
 
 Beam은 후보를 여러 프로세스에서 동시에 평가한다(`--workers`, 기본 4). 결과는 직렬 실행과 같고 시간만 줄어든다. 17편 비교 한 번에 Beam 실행이 몇 분 걸리므로, 파라미터를 바꿔 볼 때는 짧은 시간표로 먼저 돌린다.
@@ -112,21 +113,23 @@ UTF-8 CSV이며 다음 네 열이 필수다.
 
 FCFS는 기본 규칙이다. 시간표 순서대로, 준비되면 바로 출발하고, 모든 열차가 시간표 추종 속도로 달린다.
 
-Beam은 FCFS 계획을 기존 계획으로 두고, 다음 세 가지로 벗어나는 편이 나은지 판단한다. 벗어난 판단은 `deviations.json`에 기록된다.
+Beam은 FCFS 계획을 기존 계획으로 두고, 다음 네 가지로 벗어나는 편이 나은지 판단한다. 벗어난 판단은 `deviations.json`에 기록된다.
 
 | 판단 | 내용 |
 |---|---|
 | `order` | 서로 다른 출발 선로 사이의 진입 순서 변경 |
 | `hold` | 준비된 열차의 진입을 늦춤 |
 | `speed` | 속도 정책 변경: `base`(45 km/h 고정), `recover`(지연에 비례해 90 km/h까지), `follow`(앞 열차에 맞춤) |
+| `overtake` | 앞 열차 때문에 막힌 열차가 있으면 앞 열차를 서빙고 대피선에 세워 먼저 보냄(`allow_overtake`) |
 
 탐색 한 번은 다음 순서로 진행한다.
 
 1. 운행 중인 열차와 앞으로 300초 안에 출발할 열차를 평가 대상으로 잡는다.
 2. 아직 진입하지 않은 첫 열차의 진입 시각 후보(0, 5, ..., 20초 뒤)와 순서 변경 후보를 만든다.
 3. 각 후보로 전체 열차를 300초 동안 시뮬레이션해 비용을 계산하고, 상위 B개(기본 3)만 남긴다.
-4. 운행 중인 열차를 청량리에 가까운 순서로 하나씩 꺼내 속도 정책을 바꿔 보고 다시 상위 B개만 남긴다.
-5. 가장 좋은 계획이 기존 계획보다 비용이 낮을 때만 적용한다.
+4. 막힌 열차가 있고 앞 열차가 아직 서빙고 대피선 분기 전이면 대피선 추월 후보를 더한다. 이 후보는 최대 1800초까지 길게 예측해 비교한다.
+5. 운행 중인 열차를 청량리에 가까운 순서로 하나씩 꺼내 속도 정책을 바꿔 보고 다시 상위 B개만 남긴다.
+6. 가장 좋은 계획이 기존 계획보다 비용이 낮을 때만 적용한다.
 
 탐색은 새 열차 등장, 진입 시각 도래, 앞 열차 때문에 막힘, 지연 발생, 예측보다 10초 넘게 늦을 열차 발견 등 사건이 생길 때 다시 한다(최소 15초, 최대 30초 간격).
 
@@ -134,7 +137,11 @@ Beam은 FCFS 계획을 기존 계획으로 두고, 다음 세 가지로 벗어�
 
 $$J=\sum_i w_i\left(|d_i-d_i^0|+|a_i-a_i^0|+\sum_{s}|t_{i,s}-t_{i,s}^0|\right)$$
 
-d는 진입, a는 청량리 도착, $t_{i,s}$는 중간역 출발·통과 시각이다.
+d는 진입, a는 청량리 도착, $t_{i,s}$는 중간역 출발·통과 시각이다. 늦을 열차일수록 가중치를 키운다.
+예측 도착 지연이 $\Delta_i$이면 $w_i(t)=w_i\left[1+(\max(0,\Delta_i)/60)^2\right]$ 이다(`quadratic_weight_scale_s`).
+
+`random-departure-compare`는 모든 열차에 같은 seed의 출발 지연(평균 161.4 s, 표준편차 31.9 s, 0~1800 s로 자른 정규분포)을
+넣고, 대피선 추월을 쓸 때와 안 쓸 때의 Beam 결과를 비교한다. 분포는 실측 7일의 일별 평균 지연에서 추정한 값이다.
 
 ## 안전 모델
 

@@ -1,0 +1,37 @@
+{
+  "seeds": [
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+  ],
+  "trains_per_seed": 5,
+  "delay_distribution": {
+    "family": "truncated_gaussian",
+    "mean_s": 161.4,
+    "std_s": 31.9,
+    "bounds_s": [
+      0,
+      1800.0
+    ]
+  },
+  "without_overtaking_weighted_deviation_mean": 54976.726513151094,
+  "with_overtaking_weighted_deviation_mean": 33761.759849556045,
+  "weighted_deviation_improvement_percent_mean": 37.2860165349048,
+  "sampled_departure_delay_mean_s": 151.9430901446122,
+  "without_overtaking_total_arrival_lateness_mean_s": 216.0066827360766,
+  "with_overtaking_total_arrival_lateness_mean_s": 127.82801335291079,
+  "overtake_decisions_mean": 0.4,
+  "without_overtaking_delay_beyond_input_mean_s": 0.0,
+  "with_overtaking_delay_beyond_input_mean_s": 0.0,
+  "without_overtaking_weighted_delay_beyond_input_mean": 0.0,
+  "with_overtaking_weighted_delay_beyond_input_mean": 0.0,
+  "overtaking_selected_seeds": 4,
+  "without_overtaking_selected_seeds": 6
+}

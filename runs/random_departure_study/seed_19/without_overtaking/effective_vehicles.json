@@ -1,0 +1,32 @@
+{
+  "G00": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "G01": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  },
+  "K00": {
+    "length_m": 150.5,
+    "max_speed_kmh": 260.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.75
+  },
+  "G02": {
+    "length_m": 162.0,
+    "max_speed_kmh": 180.0,
+    "acceleration_mps2": 0.5555555555555556,
+    "braking_mps2": 0.8333333333333333
+  },
+  "G03": {
+    "length_m": 160.0,
+    "max_speed_kmh": 110.0,
+    "acceleration_mps2": 0.8333333333333333,
+    "braking_mps2": 0.9722222222222222
+  }
+}

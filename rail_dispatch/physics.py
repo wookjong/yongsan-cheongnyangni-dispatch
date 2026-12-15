@@ -171,7 +171,10 @@ class World:
               if getattr(service, k, None) is None}
     if "stops" in values:
       values["stops"] = tuple(values["stops"])
-    return replace(service, **values)
+    resolved = replace(service, **values)
+    if not self.config.allow_overtake:
+      resolved = replace(resolved, loop=False, loop_wait_s=0.0, yield_to=())
+    return resolved
 
   def make_path(self, s):
     t = self.track
@@ -207,6 +210,7 @@ class World:
 
   def clone(self):
     result = copy.copy(self)
+    result.paths = dict(self.paths)
     result.trains = {}
     for ident, train in self.trains.items():
       other = copy.copy(train)
@@ -224,6 +228,13 @@ class World:
     result.events = []
     result.prediction = True
     return result
+
+  def set_overtake_route(self, ident, enabled, wait_s=0.0):
+    train = self.trains[ident]
+    service = replace(train.service, loop=enabled, loop_wait_s=wait_s if enabled else 0.0,
+                      yield_to=() if not enabled else train.service.yield_to)
+    train.service = service
+    self.paths[ident] = self.make_path(service)
 
   def note(self, kind, ident="", **details):
     if self.prediction:

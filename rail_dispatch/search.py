@@ -3,7 +3,8 @@ import json
 import math
 import time
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from .config import effective_weight
 from .physics import Unsafe, front_order
 
 POOL = None  # 병렬 평가용 프로세스 묶음(처음 쓸 때 만들고 계속 다시 쓴다)
@@ -26,15 +27,19 @@ class Plan:
   gates: dict
   modes: dict
   score: float = math.inf
+  loops: dict = field(default_factory=dict)
+  loop_waits: dict = field(default_factory=dict)
 
   def copy(self):
     # 자식 후보의 변경이 부모 후보나 같은 Beam의 다른 후보에 영향을 주지 않도록 복사한다.
-    return Plan(list(self.order), dict(self.gates), dict(self.modes), self.score)
+    return Plan(list(self.order), dict(self.gates), dict(self.modes), self.score,
+                dict(self.loops), dict(self.loop_waits))
 
   def key(self):
     # 동일 계획을 식별하는 불변 튜플이다. 비용은 계획의 결과이므로 키에서 제외한다.
     # gates와 modes는 딕셔너리 삽입 순서가 달라도 같은 내용이면 같은 키가 되도록 정렬한다.
-    return tuple(self.order), tuple(sorted(self.gates.items())), tuple(sorted(self.modes.items()))
+    return (tuple(self.order), tuple(sorted(self.gates.items())), tuple(sorted(self.modes.items())),
+            tuple(sorted(self.loops.items())), tuple(sorted(self.loop_waits.items())))
 
 
 def plan_order(plan):
@@ -147,6 +152,11 @@ class Scheduler:
     world.order = list(plan.order)
     world.gates = dict(plan.gates)
     world.modes = dict(plan.modes)
+    for ident, enabled in plan.loops.items():
+      wait_s = plan.loop_waits.get(ident, 0.0)
+      if (world.trains[ident].service.loop != enabled or
+          world.trains[ident].service.loop_wait_s != wait_s):
+        world.set_overtake_route(ident, enabled, wait_s)
 
   def cost(self, world, scope):
     # 300초 예측이 끝난 상태에서 대상 열차 전체의 비용을 계산한다.
@@ -172,13 +182,15 @@ class Scheduler:
           arrival = max(train.service.arrival, arrival)
       # w_i * (출발편차 가중치 * |출발편차| + 도착편차 가중치 * |도착편차|)이다.
       # w_i 기본값은 KTX 3, ITX 2, 경의중앙·수인분당 1, 화물 0.5다.
-      total += train.service.weight * (c.entry_weight * abs(entry - train.service.departure)
-                                      + c.arrival_weight * abs(arrival - train.service.arrival)
-                                      + c.station_weight * self.station_cost(world, train, entry))
+      weight = effective_weight(train.service.weight, arrival - train.service.arrival,
+                                c.quadratic_weight_scale_s)
+      total += weight * (c.entry_weight * abs(entry - train.service.departure)
+                         + c.arrival_weight * abs(arrival - train.service.arrival)
+                         + c.station_weight * self.station_cost(world, train, entry))
       if train.arrived is None:
         # 미도착 열차의 누적 0속도 시간에 작은 보조 비용을 더한다.
         # 따라서 탐색 중 score에는 최종 보고서의 순수 절대편차 J 외에 이 항이 포함될 수 있다.
-        total += c.unfinished_wait_weight * train.service.weight * train.wait_s
+        total += c.unfinished_wait_weight * weight * train.wait_s
     return total
 
   def predicted_time(self, world, train, entry, x=None):
@@ -208,13 +220,13 @@ class Scheduler:
       total += abs(actual - at)
     return total
 
-  def predict(self, world, plan, scope):
+  def predict(self, world, plan, scope, horizon_s=None):
     # 계획 하나를 복제 World에서 lookahead만큼 예측해 (비용, 안전 위반 메시지)를 돌려준다.
     future = world.clone()
     # 실제 운행 상태를 건드리지 않는 복제본이다. 아직 발생하지 않은 운행 중 장애는
     # clone()의 prediction 플래그에 의해 예측에 노출되지 않는다.
     self.apply(future, plan)
-    end = world.t + self.config.lookahead_s
+    end = world.t + (self.config.lookahead_s if horizon_s is None else horizon_s)
     try:
       # 정한 예측시간이 지나거나 평가 대상이 모두 출구까지 통과하면 중단한다.
       # prepare/advance 내부에서 자원 예약·가감속·폐색 점유·안전 검사를 수행한다.
@@ -306,6 +318,44 @@ class Scheduler:
         result.append(ident)
     return result or [first]
 
+  def overtaking_candidates(self, world, plan, scope):
+    # 현재 실제 추종 제약을 받는 열차에 한해, 서빙고 대피선을 쓰는 계획을 추가한다.
+    # 열차가 대피선 진입 분기기를 지난 뒤에는 경로를 바꾸지 않는다.
+    if not self.config.allow_overtake or "SB" not in world.track["loops"]:
+      return []
+    loop = world.track["loops"]["SB"]
+    candidates = []
+    for follower in world.active():
+      leader_id = follower.blocking_train
+      if not follower.blocked or leader_id not in scope or leader_id not in world.trains:
+        continue
+      leader = world.trains[leader_id]
+      if (leader.state in ("PENDING", "DONE") or plan.loops.get(leader_id, leader.service.loop) or
+          "SB" not in leader.service.stops or
+          world.paths[follower.id].merge != world.paths[leader_id].merge or
+          world.paths[follower.id].route.ids.count(loop["main"]) == 0):
+        continue
+      path = world.paths[leader_id]
+      entry_index = path.route.index(path.route.starts[path.route.ids.index(loop["entry"])])
+      switch_x = path.route.starts[entry_index] - path.offset
+      if leader.x >= switch_x - 1e-6:
+        continue
+      station_x = path.route.stops["SB"] - path.offset
+      follower_path = world.paths[follower.id]
+      follower_station_x = follower_path.route.stops["SB"] - follower_path.offset
+      clear_x = follower_station_x + leader.service.vehicle.length_m + follower.service.vehicle.length_m
+      if follower.x >= clear_x:
+        continue
+      leader_eta = world.minimum_time(leader, world.recovery_limit(leader), station_x)
+      follower_cap = min(self.config.line_speed_kmh, follower.service.vehicle.max_speed_kmh)
+      follower_eta = world.minimum_time(follower, follower_cap, clear_x)
+      wait_s = min(self.config.overtake_wait_cap_s, max(0.0, follower_eta - leader_eta))
+      candidate = plan.copy()
+      candidate.loops[leader_id] = True
+      candidate.loop_waits[leader_id] = wait_s
+      candidates.append(candidate)
+    return candidates
+
   def search(self, world, reasons):
     # 한 번의 이벤트 기반 재탐색이다. 실제 시뮬레이션 시각은 탐색 중 진행하지 않는다.
     started = time.perf_counter()
@@ -316,7 +366,9 @@ class Scheduler:
     # active_ids는 현재 본선 운행 열차이며 청량리에 가까운 순서로 고정한다.
     future_ids = {i for i in scope if world.trains[i].entered is None}
     active_ids = [t.id for t in sorted(world.active(), key=front_order) if t.entered is not None and t.arrived is None]
-    incumbent = Plan(list(world.order), dict(world.gates), dict(world.modes))
+    incumbent = Plan(list(world.order), dict(world.gates), dict(world.modes),
+                     loops={i: t.service.loop for i, t in world.trains.items()},
+                     loop_waits={i: t.service.loop_wait_s for i, t in world.trains.items()})
     # 기존 계획도 같은 현재 상태에서 평가해 새 계획과 비교한다.
     self.stage = "incumbent"
     self.evaluate(world, incumbent, scope)
@@ -392,6 +444,28 @@ class Scheduler:
     # 새 계획이 기존 계획보다 실제로 낫지 않으면 기존 계획을 유지한다.
     if math.isfinite(incumbent.score) and incumbent.score <= best.score + 1e-6:
       best = incumbent
+    overtake_comparison = None
+    overtaking = self.overtaking_candidates(world, best, scope)
+    if overtaking:
+      # 서빙고까지의 영향이 기본 look-ahead 밖에 있을 수 있어, 조건을 만족하는 경우에만
+      # 해당 열차가 목적지에 도착할 수 있는 긴 범위로 미사용/사용 비용을 한 번 비교한다.
+      horizon = max(self.config.overtake_lookahead_s, self.config.lookahead_s)
+      baseline_cost, baseline_error = self.predict(world, best, scope, horizon)
+      feasible = []
+      for candidate in overtaking:
+        candidate_cost, error = self.predict(world, candidate, scope, horizon)
+        if error is None and math.isfinite(candidate_cost):
+          feasible.append((candidate_cost, candidate))
+      chosen_cost, chosen_plan = min(feasible, default=(math.inf, None), key=lambda item: item[0])
+      overtake_comparison = {"horizon_s": horizon,
+                             "without_overtaking_cost": None if baseline_error else baseline_cost,
+                             "with_overtaking_cost": None if not feasible else chosen_cost,
+                             "selected": "with_overtaking" if chosen_plan is not None and
+                             (baseline_error is not None or chosen_cost + 1e-6 < baseline_cost)
+                             else "without_overtaking"}
+      if overtake_comparison["selected"] == "with_overtaking":
+        chosen_plan.score = best.score
+        best = chosen_plan
     # 실제 진입 지연과 스케줄러가 선택한 추가 대기를 구별할 수 있도록 선택값을 기록한다.
     # base_s=max(이번 탐색 시각, 출발 준비시각)이고 offset_s=선택 허용시각-base_s다.
     # 이미 합류 확정한 열차의 과거 허용시각은 유지되므로 음수 offset도 가능하다.
@@ -416,6 +490,11 @@ class Scheduler:
     for item in decisions:
       if item["gate_s"] > max(item["base_s"], world.trains[item["train_id"]].ready) + 1e-6:
         deviations.append({"kind": "hold", "train_id": item["train_id"], "value": item["gate_s"] - item["base_s"]})
+    for ident, enabled in best.loops.items():
+      if enabled != incumbent.loops.get(ident, False):
+        deviations.append({"kind": "overtake", "train_id": ident,
+                           "value": {"station": "SB", "enabled": enabled,
+                                     "wait_s": best.loop_waits.get(ident, 0.0)}})
     for ident in scope:
       if best.modes[ident] != "timetable" and world.trains[ident].arrived is None:
         deviations.append({"kind": "speed", "train_id": ident, "value": best.modes[ident],
@@ -448,8 +527,11 @@ class Scheduler:
               "rejected": self.rejected - before_rejects,
               "wall_s": time.perf_counter() - started,
               "order": best.order, "gates": best.gates, "modes": best.modes,
+              "overtake_routes": {i: {"enabled": enabled, "wait_s": best.loop_waits.get(i, 0.0)}
+                                  for i, enabled in best.loops.items()},
               "departure_decisions": decisions, "entry_order_changed": previous_pending != selected_pending,
               "deviations": deviations,
+              "overtake_comparison": overtake_comparison,
               "previous_pending_order": previous_pending, "selected_pending_order": selected_pending,
               "layers": self.layers, "rejection_examples": self.rejection_examples}
     self.history.append(record)
