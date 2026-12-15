@@ -189,10 +189,12 @@ class World:
                          if c in route.stops and offset < route.stops[c] < route.stops[end]))
     info = t["turnbacks"].get(platform) or t["terminal"]["platforms"][platform]
     terminal = 0 if through else s.terminal_dwell_s + info.get("turn_s", 0)
+    # 통과 열차의 청량리 시각은 승강장 길이(platform_length_m) 끝에서 잰다. 길게 둔 선로(3번선)의 끝이 아니다.
+    arrival = route.stops[end] - offset - (info.get("length_m", t["platform_length_m"]) - t["platform_length_m"] if through else 0)
     slow = tuple((route.stops[z["station"]] - offset, route.stops[z["station"]] - offset + z["length_m"], z["kmh"])
                  for z in t.get("slow_zones", ()) if s.kind in z["kinds"] and route.stops.get(z["station"], -1) >= offset)
     extras = tuple(extra_dwell(s.kind, c) if self.config.observed_dwell else 0 for c in codes)
-    return Path(route, offset, merge, stops, dwells, timed, route.stops[end] - offset,
+    return Path(route, offset, merge, stops, dwells, timed, arrival,
                 route.length_m - offset, through, terminal, frozenset(x.id for x in route.segments), slow, extras)
 
   def start_speed(self, service):
@@ -513,7 +515,9 @@ class World:
     low = min(c.schedule_min_speed_kmh / 3.6, recovery)
     path = self.paths[train.id]
     # 정차역은 예정 출발에서 정차시간을 뺀 시각에 닿으면 된다.
-    end, due = next(((x, at - (path.dwells[path.stops.index(x)] if stop else 0)) for x, at, stop in path.timed
+    # 접근 선로를 달리는 열차(서울역 KTX·화물)는 먼저 진입점(용산)을 예정 시각에 지난다.
+    points = ((0.0, train.service.departure, False), *path.timed)
+    end, due = next(((x, at - (path.dwells[path.stops.index(x)] if stop else 0)) for x, at, stop in points
                      if x > train.x + 0.02), (path.arrival_x, train.service.arrival))
     legs = path.legs(train.x, train.next_stop, end)
     n = len(legs) - 1
