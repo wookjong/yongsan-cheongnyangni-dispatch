@@ -227,10 +227,12 @@ class TimetableTests(unittest.TestCase):
 
   def test_uneven_real_timetable_kept(self):
     # 실제 시간표는 역 사이마다 배정 시간이 고르지 않다. 회복 상한을 구간별 시간표 속도로 두므로 혼자 달리면 정시다.
-    services = load_timetable(Path(__file__).parent / "data" / "real_weekday_dn.csv", VEHICLES, CONFIG)
+    # 실측 추가 정차(dwell.py)는 끄고 시간표 추종만 본다.
+    config = replace(CONFIG, observed_dwell=False)
+    services = load_timetable(Path(__file__).parent / "data" / "real_weekday_dn.csv", VEHICLES, config)
     self.assertEqual(len(services), 136)  # KTX-이음 병결 6쌍은 한 열차(길이 301 m), ITX 회송 2편 포함
     for ident in ("K5003", "S2003"):
-      world = World([s for s in services if s.id == ident], CONFIG)
+      world = World([s for s in services if s.id == ident], config)
       finish(world)
       train = world.trains[ident]
       self.assertLessEqual(abs(train.arrived - train.service.arrival), 2, ident)
@@ -306,6 +308,19 @@ class TrackUseTests(unittest.TestCase):
     frames, _ = finish(world)
     self.assertEqual((world.paths["G"].slow, world.paths["K"].slow), (((0.0, 800.0, 30),), ()))
     self.assertLessEqual(max(f[0]["G"][1] for f in frames if 0 <= f[0]["G"][0] < 800), 30 / 3.6 + 0.01)
+
+  def test_observed_extra_dwell(self):
+    # 경의중앙은 실측 역별 추가 정차시간만큼 더 서고, 설정으로 끌 수 있다. KTX는 0이다.
+    def dwell_at_eungbong(observed):
+      world = World([service("G")], replace(CONFIG, observed_dwell=observed))
+      frames, _ = finish(world)
+      eb = world.paths["G"].stops[4]
+      stopped = sum(1 for f in frames if abs(f[0]["G"][0] - eb) < 0.01 and f[0]["G"][1] < 0.05)
+      return stopped * CONFIG.dt_s, world.paths["G"].extras
+    on, extras = dwell_at_eungbong(True)
+    off, none = dwell_at_eungbong(False)
+    self.assertEqual((extras, none), ((0, 2, 0, 2, 10, 0), (0,) * 6))
+    self.assertAlmostEqual(on - off, 10, delta=CONFIG.dt_s)
 
   def test_cheongnyangni_platforms_are_independent(self):
     # 4번선에 경의중앙이 서 있어도 KTX는 3번선으로 들어간다. 같은 4번선은 앞 열차가 비울 때까지 기다린다.
@@ -447,6 +462,7 @@ class SearchTests(unittest.TestCase):
 
   def test_cost_counts_every_timed_station(self):
     # 역별 시각(times)이 있으면 Beam 비용은 출발·도착뿐 아니라 역마다 |출발·통과시각 - 예정시각|을 더한다.
+    CONFIG = replace(globals()["CONFIG"], observed_dwell=False)  # 시간표 추종만 본다
     free = World([service("A")], CONFIG)
     frames, _ = finish(free)
     times = tuple((c, d) for c, (_, d) in station_times(free, frames, "A").items() if c not in ("YS", "CR"))
