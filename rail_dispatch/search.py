@@ -164,25 +164,12 @@ class Scheduler:
         entry = max(gate, world.t + approach)
       arrival = train.arrived
       if arrival is None:
-        if train.entered is None:
-          # 미진입 열차: 기본 주행시간에 가감속 손실과 남은 외부 정차시간을 더한다.
-          # 창 밖의 추가 자원 경합까지 정확히 계산한 값은 아닌 말단 비용 근사다.
-          # 진입점부터 청량리까지의 추정에는 중간역 정차와 그 가감속 손실이 들어 있다.
-          remaining = world.remaining_estimate(train, c.base_speed_kmh, entry=True)
-          arrival = entry + remaining + train.stop_remaining
-          if world.modes.get(ident, "timetable") == "timetable":
-            # 시간표 추종 열차는 회복 상한 속도로도 늦지 않는 한 예정 시각에 도착한다.
-            fastest = world.remaining_estimate(train, world.recovery_limit(train), entry=True)
-            arrival = max(train.service.arrival, entry + fastest + train.stop_remaining)
-        else:
-          # 이미 진입한 열차는 현재 위치·속도와 자기 속도 정책의 목표속도로 남은 운행시간을 추정한다.
-          # 막혀서 목표속도가 0이어도 추정이 무한대가 되지 않도록 시간표 추종 최저속도를 하한으로 둔다.
-          # 시간표 추종 열차는 회복 상한 속도로도 늦지 않으면 예정 시각에 도착한다고 본다.
-          if world.modes.get(ident, "timetable") == "timetable":
-            arrival = max(train.service.arrival, world.t + world.minimum_time(train, world.recovery_limit(train)))
-          else:
-            speed = max(world.target_speed(train), c.schedule_min_speed_kmh)
-            arrival = world.t + world.remaining_estimate(train, speed)
+        # 미진입 열차는 진입 추정시각부터, 진입한 열차는 현재 위치·속도에서 청량리 도착을 예측한다.
+        # 창 밖의 추가 자원 경합까지 정확히 계산한 값은 아닌 말단 비용 근사다.
+        arrival = self.predicted_time(world, train, entry)
+        if world.modes.get(ident, "timetable") == "timetable":
+          # 시간표 추종 열차는 회복 상한 속도로도 늦지 않는 한 예정 시각에 도착한다.
+          arrival = max(train.service.arrival, arrival)
       # w_i * (출발편차 가중치 * |출발편차| + 도착편차 가중치 * |도착편차|)이다.
       # w_i 기본값은 KTX 3, ITX 2, 경의중앙·수인분당 1이다.
       total += train.service.weight * (c.entry_weight * abs(entry - train.service.departure)
@@ -194,24 +181,30 @@ class Scheduler:
         total += c.unfinished_wait_weight * train.service.weight * train.wait_s
     return total
 
+  def predicted_time(self, world, train, entry, x=None):
+    # 위치 x(없으면 청량리 도착)를 떠나거나 지나는 예측 시각이다. 속도 정책별 속도로 가장 빨리 달린다고 본다.
+    # 시간표 추종이면 회복 상한 속도, 아니면 그 정책의 목표속도다(막혀서 0이어도 시간표 추종 최저속도를 하한으로 둔다).
+    # 미진입 열차는 진입 추정시각 entry에 진입점에서 출발하고, 아직 진입 전이라 목표속도 대신 기준 속도를 쓴다.
+    c = self.config
+    timetable = world.modes.get(train.id, "timetable") == "timetable"
+    if train.entered is None:
+      speed = world.recovery_limit(train) if timetable else c.base_speed_kmh
+      return entry + train.stop_remaining + world.minimum_time(train, speed, x, entry=True)
+    speed = world.recovery_limit(train) if timetable else max(world.target_speed(train), c.schedule_min_speed_kmh)
+    return world.t + world.minimum_time(train, speed, x)
+
   def station_cost(self, world, train, entry):
-    # 시간표 역(times)마다 |출발·통과시각 - 예정시각|의 합이다. 지난 역은 기록한 시각을 쓰고,
-    # 남은 역은 위 도착 추정과 같은 방식(시간표 추종이면 회복 상한 속도, 아니면 목표속도)으로 추정한다.
+    # 시간표 역(times)마다 |출발·통과시각 - 예정시각|의 합이다. 지난 역은 기록한 시각, 남은 역은 예측 시각을 쓴다.
     # 정차역은 예정 출발 전에 떠나지 않고, 시간표 추종 열차는 통과역도 일찍 지나지 않는다고 본다.
-    c, path = self.config, world.paths[train.id]
     timetable = world.modes.get(train.id, "timetable") == "timetable"
     total = 0.0
-    for k, (x, at, stop) in enumerate(path.timed):
+    for k, (x, at, stop) in enumerate(world.paths[train.id].timed):
       if k < len(train.passed):
         actual = train.passed[k]
-      elif train.entered is None:
-        speed = world.recovery_limit(train) if timetable else c.base_speed_kmh
-        actual = entry + train.stop_remaining + world.minimum_time(train, speed, x, entry=True)
       else:
-        speed = world.recovery_limit(train) if timetable else max(world.target_speed(train), c.schedule_min_speed_kmh)
-        actual = world.t + world.minimum_time(train, speed, x)
-      if k >= len(train.passed) and (timetable or stop):
-        actual = max(at, actual)
+        actual = self.predicted_time(world, train, entry, x)
+        if timetable or stop:
+          actual = max(at, actual)
       total += abs(actual - at)
     return total
 
