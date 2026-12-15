@@ -227,12 +227,10 @@ class TimetableTests(unittest.TestCase):
 
   def test_uneven_real_timetable_kept(self):
     # 실제 시간표는 역 사이마다 배정 시간이 고르지 않다. 회복 상한을 구간별 시간표 속도로 두므로 혼자 달리면 정시다.
-    # 실측 추가 정차(dwell.py)는 끄고 시간표 추종만 본다.
-    config = replace(CONFIG, observed_dwell=False)
-    services = load_timetable(Path(__file__).parent / "data" / "real_weekday_dn.csv", VEHICLES, config)
+    services = load_timetable(Path(__file__).parent / "data" / "real_weekday_dn.csv", VEHICLES, CONFIG)
     self.assertEqual(len(services), 136)  # KTX-이음 병결 6쌍은 한 열차(길이 301 m), ITX 회송 2편 포함
     for ident in ("K5003", "S2003"):
-      world = World([s for s in services if s.id == ident], config)
+      world = World([s for s in services if s.id == ident], CONFIG)
       finish(world)
       train = world.trains[ident]
       self.assertLessEqual(abs(train.arrived - train.service.arrival), 2, ident)
@@ -310,7 +308,7 @@ class TrackUseTests(unittest.TestCase):
     self.assertLessEqual(max(f[0]["G"][1] for f in frames if 0 <= f[0]["G"][0] < 800), 30 / 3.6 + 0.01)
 
   def test_observed_extra_dwell(self):
-    # 경의중앙은 실측 역별 추가 정차시간만큼 더 서고, 설정으로 끌 수 있다. KTX는 0이다.
+    # 설정 observed_dwell을 켜면 경의중앙은 실측 역별 추가 정차시간만큼 더 선다. 기본은 꺼짐이다.
     def dwell_at_eungbong(observed):
       world = World([service("G")], replace(CONFIG, observed_dwell=observed))
       frames, _ = finish(world)
@@ -319,6 +317,7 @@ class TrackUseTests(unittest.TestCase):
       return stopped * CONFIG.dt_s, world.paths["G"].extras
     on, extras = dwell_at_eungbong(True)
     off, none = dwell_at_eungbong(False)
+    self.assertFalse(CONFIG.observed_dwell)
     self.assertEqual((extras, none), ((0, 2, 0, 2, 10, 0), (0,) * 6))
     self.assertAlmostEqual(on - off, 10, delta=CONFIG.dt_s)
 
@@ -462,7 +461,6 @@ class SearchTests(unittest.TestCase):
 
   def test_cost_counts_every_timed_station(self):
     # 역별 시각(times)이 있으면 Beam 비용은 출발·도착뿐 아니라 역마다 |출발·통과시각 - 예정시각|을 더한다.
-    CONFIG = replace(globals()["CONFIG"], observed_dwell=False)  # 시간표 추종만 본다
     free = World([service("A")], CONFIG)
     frames, _ = finish(free)
     times = tuple((c, d) for c, (_, d) in station_times(free, frames, "A").items() if c not in ("YS", "CR"))
