@@ -99,7 +99,7 @@ def load_timetable(path, vehicles, config):
         departure, arrival = seconds(row["scheduled_departure"]), seconds(row["scheduled_arrival"])
         if arrival <= departure:
           raise ValueError("Arrival must follow departure; use 24:xx after midnight")
-        default_weight = {"KTX": config.ktx_weight, "ITX": config.itx_weight}.get(kind, config.commuter_weight)
+        default_weight = {"KTX": config.ktx_weight, "ITX": config.itx_weight, "FREIGHT": config.freight_weight}.get(kind, config.commuter_weight)
         weight = float(row.get("weight") or default_weight)
         delay = float(row.get("departure_delay_s") or 0)
         speed = float(row.get("pass_speed_kmh") or config.base_speed_kmh)

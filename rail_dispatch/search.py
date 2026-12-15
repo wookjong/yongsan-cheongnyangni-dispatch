@@ -171,7 +171,7 @@ class Scheduler:
           # 시간표 추종 열차는 회복 상한 속도로도 늦지 않는 한 예정 시각에 도착한다.
           arrival = max(train.service.arrival, arrival)
       # w_i * (출발편차 가중치 * |출발편차| + 도착편차 가중치 * |도착편차|)이다.
-      # w_i 기본값은 KTX 3, ITX 2, 경의중앙·수인분당 1이다.
+      # w_i 기본값은 KTX 3, ITX 2, 경의중앙·수인분당 1, 화물 0.5다.
       total += train.service.weight * (c.entry_weight * abs(entry - train.service.departure)
                                       + c.arrival_weight * abs(arrival - train.service.arrival)
                                       + c.station_weight * self.station_cost(world, train, entry))

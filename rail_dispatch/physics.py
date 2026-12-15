@@ -67,9 +67,9 @@ class Path:
   stops: tuple  # 중간 정차 위치
   dwells: tuple  # 중간역별 정차시간(서빙고 대피선 대기 포함)
   timed: tuple  # 시간표 역 (위치, 예정시각, 정차 여부). 정차역은 예정 출발, 통과역은 통과 시각
-  arrival_x: float  # 청량리 정지(화물은 통과) 위치
+  arrival_x: float  # 청량리 정지(회송은 통과) 위치
   end_x: float  # 경로 끝
-  through: bool  # 청량리를 서지 않고 지나가는 열차(화물)
+  through: bool  # 청량리를 서지 않고 지나가는 열차(ITX 회송)
   terminal_s: float  # 청량리 정차 + 회차 시간
   ids: frozenset
   slow: tuple = ()  # 운전 목표 서행 구간 (시작 x, 끝 x, km/h)
@@ -385,7 +385,7 @@ class World:
       self.reserved[key] = train.id
       endpoint = route.starts[i + 1]
     else:
-      # 경로 끝(청량리 승강장 끝, 화물은 출구 구간 끝)까지 비었으면 더 막는 것이 없다.
+      # 경로 끝(청량리 승강장 끝, 회송은 출구 구간 끝)까지 비었으면 더 막는 것이 없다.
       # 정차 열차는 proposed_motion의 정지 위치 제약으로 승강장 끝에 선다.
       endpoint = math.inf
     train.authority = endpoint - path.offset

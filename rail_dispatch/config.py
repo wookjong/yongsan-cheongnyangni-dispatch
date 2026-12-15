@@ -67,6 +67,7 @@ class Config:
   ktx_weight: float = 3.0
   itx_weight: float = 2.0
   commuter_weight: float = 1.0
+  freight_weight: float = 0.5 #화물은 가장 낮은 우선순위
 
   def validate(self):
     for f in fields(self):
@@ -77,7 +78,7 @@ class Config:
                 "dt_s", "lookahead_s", "beam_width", "departure_step_s",
                 "base_speed_kmh", "line_speed_kmh", "max_update_s",
                 "recovery_full_delay_s", "max_simulation_s", "snapshot_s",
-                "ktx_weight", "itx_weight", "commuter_weight")
+                "ktx_weight", "itx_weight", "commuter_weight", "freight_weight")
     for name in positive:
       if getattr(self, name) <= 0:
         raise ValueError(f"{name} must be positive")
