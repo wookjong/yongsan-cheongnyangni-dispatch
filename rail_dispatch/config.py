@@ -55,6 +55,9 @@ class Config:
   # 켜면 실측처럼 늦어도 역 사이를 시간표 속도보다 빨리 달리지 않는다(FCFS·Beam 모두, recovery_speed_kmh 하한 없음).
   # 실측 7일: 용산 지연 60 s 이상 열차의 역간 주행시간 중앙값이 시간표와 -4~+4 s 차이다.
   observed_recovery: bool = False
+  # observed_recovery를 켠 채 Beam의 recover·follow만 line_speed_kmh까지 가속을 허용한다(관제가 회복 운전을 지시하는 가정).
+  # 회복은 구간 시간표 속도에서 시작해 지연에 비례해 올린다. Beam 효과의 상한을 볼 때 쓴다.
+  beam_line_speed: bool = False
   observed_dwell: bool = False  # 실측 역별 추가 정차시간(dwell.py)을 쓴다. 기본은 꺼서 시간표 정차시간만 선다
   unfinished_wait_weight: float = 0.01
   max_simulation_s: float = 172800.0

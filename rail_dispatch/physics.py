@@ -528,12 +528,15 @@ class World:
     delay = max(0.0, self.t + self.remaining_estimate(train) - train.service.arrival)
     if train.entered is not None:
       delay = max(delay, train.entered - train.service.departure)
-    return min(cap, c.base_speed_kmh + (cap - c.base_speed_kmh) * min(1.0, delay / c.recovery_full_delay_s))
+    # observed_recovery면 기준 속도 대신 지금 구간의 시간표 속도에서 시작한다.
+    start = min(cap, self.recovery_limit(train)) if c.observed_recovery else c.base_speed_kmh
+    return min(cap, start + (cap - start) * min(1.0, delay / c.recovery_full_delay_s))
 
   def target_speed(self, train):
     # 속도 정책별 목표속도(km/h)다. 시간표 추종 속도와 회복 속도는 그 정책일 때만 계산한다.
     c = self.config
-    cap = self.recovery_limit(train) if c.observed_recovery else min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)
+    capped = c.observed_recovery and not c.beam_line_speed
+    cap = self.recovery_limit(train) if capped else min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)
     mode = self.modes.get(train.id, "timetable")
     leaders = []
     if mode == "follow":
