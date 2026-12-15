@@ -228,13 +228,15 @@ class TimetableTests(unittest.TestCase):
   def test_uneven_real_timetable_kept(self):
     # 실제 시간표는 역 사이마다 배정 시간이 고르지 않다. 회복 상한을 구간별 시간표 속도로 두므로 혼자 달리면 정시다.
     services = load_timetable(Path(__file__).parent / "data" / "real_weekday_dn.csv", VEHICLES, CONFIG)
-    self.assertEqual(len(services), 136)  # KTX-이음 병결 6쌍은 한 열차(길이 301 m), ITX 회송 2편 포함
-    for ident in ("K5003", "S2003"):
+    self.assertEqual(len(services), 139)  # KTX-이음 병결 6쌍은 한 열차(길이 301 m), ITX 회송 2편·화물 3편 포함
+    # 화물은 혼자 달려도 통과역을 6~20 s 일찍 지난다(가감속이 약한 차량에서 시각점 추종 오차가 크다).
+    for ident, per_station in (("K5003", 10), ("S2003", 10), ("3223", 20)):
       world = World([s for s in services if s.id == ident], CONFIG)
       finish(world)
       train = world.trains[ident]
       self.assertLessEqual(abs(train.arrived - train.service.arrival), 2, ident)
-      self.assertLessEqual(station_deviation(world, train), 6 * 10, ident)
+      self.assertLessEqual(abs(train.entered - train.service.departure), 2, ident)  # 서울역 접근 열차도 용산을 제시각에
+      self.assertLessEqual(station_deviation(world, train), 6 * per_station, ident)
 
   def test_ktx_passing_time(self):
     free = World([service("K", "KTX")], CONFIG)
@@ -385,6 +387,8 @@ class TrackUseTests(unittest.TestCase):
     path, train = world.paths["F"], world.trains["F"]
     self.assertEqual((train.service.approach, path.through, path.route.segments[-1].id), ("seoul", False, "CR-3"))
     self.assertAlmostEqual(train.cleared - train.arrived, 120, delta=1)
+    # 3번선(450 m)에 선 400 m 화물은 분기를 비워 4번선 진로를 막지 않는다.
+    self.assertNotIn("J_CR:DN>3", world.body(train))
 
   def test_freight_has_lowest_default_weight(self):
     with tempfile.TemporaryDirectory() as folder:
