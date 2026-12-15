@@ -381,6 +381,19 @@ class World:
     train.authority = endpoint - path.offset
     return train.authority
 
+  def hold_for_yield(self, train):
+    # 서빙고 대피선에 선 열차는 먼저 보내기로 한 열차(시간표 순서)가 서빙고를 지날 때까지 정차를 늘린다.
+    # 시간표에 없는 열차(일부 시간대만 돌릴 때)는 기다리지 않는다.
+    def at(ident, code):
+      return self.paths[ident].route.stops[code] - self.paths[ident].offset
+    if train.v > EPS or not train.service.yield_to:
+      return
+    for code in self.track["loops"]:
+      if train.x == at(train.id, code) and any(i in self.trains and self.trains[i].state != "DONE" and self.trains[i].x < at(i, code)
+                                               for i in train.service.yield_to):
+        # 다음 단계까지 정차로 둔다(authority_for가 정차 중인 열차의 앞 진로를 잡지 않게).
+        train.stop_until = max(train.stop_until, self.t + 2 * self.config.dt_s)
+
   def entry_speed(self, train):
     # 진입점(x=0)을 지나는 계획 속도(m/s)다. 출발역에 서 있다 출발하면 0이다.
     return train.service.pass_speed_kmh / 3.6 if train.service.approach else 0.0
@@ -591,6 +604,7 @@ class World:
     proposals = {}
     constraints = {}
     for train in active:
+      self.hold_for_yield(train)
       authority = self.authority_for(train)
       target = self.target_speed(train)
       train.target_kmh = target
