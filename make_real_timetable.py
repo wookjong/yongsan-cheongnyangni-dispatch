@@ -10,7 +10,8 @@
 - 서빙고: 경의중앙이 서 있는 동안(도착~출발) 다른 열차가 서빙고를 지나가면 대피선(sb_loop=1)에서 그 열차(sb_yield)를
   먼저 보낸다고 본다. 대피선 대기(sb_wait_s)는 서빙고 정차시간에서 보통 정차시간을 뺀 값이다.
 - ITX-청춘 회송(D2006, D2036): 레일.블루 조회값(data/itx_deadhead_railblue_20261214.csv). 용산 출발, 모든 역과 청량리 통과.
-- 화물은 2025 계획 기록뿐이라(2026 유효성 미확인) 넣지 않는다.
+- 화물(3223, 3331, 3227): 공공데이터포털 화물열차 운행시간표(15042241, 2025.4.)의 용산~청량리 계획
+  (data/freight_plan_20261214.csv). NXLogis 2026-12-14 계획이 같다. 용산 통과, 중간역 통과, 청량리 도착(승무원 교대).
 """
 import csv
 from datetime import time
@@ -25,6 +26,7 @@ from rail_dispatch.track import load_track
 
 RAILBLUE = Path(__file__).parent / "data" / "ktx_railblue_20261214.csv"
 DEADHEAD = Path(__file__).parent / "data" / "itx_deadhead_railblue_20261214.csv"
+FREIGHT = Path(__file__).parent / "data" / "freight_plan_20261214.csv"
 # 레일.블루 KTX-이음 서울 출발 기준 소요 시간(초): 용산~왕십리 통과, 청량리 도착(821 외 17편 공통)
 RAILBLUE_OFFSETS = {"YS": 330, "IC": 495, "SB": 570, "HN": 690, "OS": 765, "EB": 870, "WS": 960, "CR": 1140}
 SOURCE = Path(__file__).resolve().parents[2] / "과제연구" / "rail_observation" / "report" / "용산청량리_열차시간표_20261202.xlsx"
@@ -109,16 +111,26 @@ def suin(sheet):
   return rows
 
 
+def passing(path, kind, origin):
+  # 용산 출발·통과, 중간역 통과, 청량리 시각이 있는 파일(회송, 화물)이다.
+  with path.open(encoding="utf-8-sig") as stream:
+    return [dict(train_id=r["train"], train_type=kind, scheduled_departure=seconds(r["YS"]), scheduled_arrival=seconds(r["CR"]),
+                 origin=origin, stops=[], times={c: seconds(r[c]) for c in CODES[1:-1]}) for r in csv.DictReader(stream)]
+
+
 def deadhead():
   # ITX-청춘 회송: 용산 출발, 청량리 통과(scheduled_arrival = 청량리 통과 시각)다.
-  with DEADHEAD.open(encoding="utf-8-sig") as stream:
-    return [dict(train_id=r["train"], train_type="ITX_DEAD", scheduled_departure=seconds(r["YS"]), scheduled_arrival=seconds(r["CR"]),
-                 origin="YS-TERM", stops=[], times={c: seconds(r[c]) for c in CODES[1:-1]}) for r in csv.DictReader(stream)]
+  return passing(DEADHEAD, "ITX_DEAD", "YS-TERM")
+
+
+def freight():
+  # 화물: 서울역에서 와 용산을 지나고 청량리에 선다(scheduled_arrival = 청량리 도착).
+  return passing(FREIGHT, "FREIGHT", "YS-KTX")
 
 
 def main():
   book = openpyxl.load_workbook(SOURCE, read_only=True, data_only=True)
-  rows = sb_loops(couple(main_line(book["평일_용산→청량리"])) + deadhead() + suin(book["수인분당_왕십리청량리"]))
+  rows = sb_loops(couple(main_line(book["평일_용산→청량리"])) + deadhead() + freight() + suin(book["수인분당_왕십리청량리"]))
   rows.sort(key=lambda r: (r["scheduled_departure"], r["train_id"]))
   out = Path(__file__).parent / "data" / "real_weekday_dn.csv"
   with out.open("w", encoding="utf-8-sig", newline="") as stream:

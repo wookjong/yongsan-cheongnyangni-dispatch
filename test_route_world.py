@@ -378,17 +378,20 @@ class TrackUseTests(unittest.TestCase):
     self.assertEqual(world.paths["G"].route.segments[-1].id, "CR-3")
     finish(world)
 
-  def test_freight_needs_approach_and_passes_through(self):
-    with self.assertRaises(ValueError):
-      World([Service("F", "FREIGHT", 100, 2000, VEHICLES["FREIGHT"])], CONFIG)
-    track = load_track()
-    track["approaches"]["susaek"]["length_m"] = 2000
-    world = World([service("F", "FREIGHT", track=track, pass_speed_kmh=40)], CONFIG, track=track)
-    frames, _ = finish(world)
-    train = world.trains["F"]
-    at_arrival = [f[0]["F"] for f in frames if abs(f[0]["F"][0] - world.paths["F"].arrival_x) < 15]
-    self.assertTrue(min(v for _, v, _ in at_arrival) > 1)  # 청량리 통과
-    self.assertGreater(train.cleared, train.arrived)
+  def test_freight_runs_like_a_train(self):
+    # 화물은 서울역에서 접근해 용산을 지나고, 청량리 3번선에 120 s(승무원 교대) 선 뒤 사라진다.
+    world = World([service("F", "FREIGHT")], CONFIG)
+    finish(world)
+    path, train = world.paths["F"], world.trains["F"]
+    self.assertEqual((train.service.approach, path.through, path.route.segments[-1].id), ("seoul", False, "CR-3"))
+    self.assertAlmostEqual(train.cleared - train.arrived, 120, delta=1)
+
+  def test_freight_has_lowest_default_weight(self):
+    with tempfile.TemporaryDirectory() as folder:
+      path = Path(folder) / "t.csv"
+      path.write_text("train_id,train_type,scheduled_departure,scheduled_arrival\nF,화물,15:31:00,15:51:30\n", encoding="utf-8")
+      self.assertEqual(load_timetable(path, VEHICLES, CONFIG)[0].weight, CONFIG.freight_weight)
+    self.assertLess(CONFIG.freight_weight, CONFIG.commuter_weight)
 
   def test_itx_deadhead_passes_cheongnyangni(self):
     # ITX-청춘 회송은 용산 ITX 선로에서 출발해 중간역과 청량리를 서지 않고 지나간다.

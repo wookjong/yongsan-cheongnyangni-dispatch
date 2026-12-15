@@ -41,8 +41,8 @@ class TrackTests(unittest.TestCase):
     self.assertEqual(build_route(self.track, "KTX", "YS-KTX").segments[-1].id, "CR-3")
     self.assertEqual(build_route(self.track, "ITX", "YS-TERM").segments[-1].id, "CR-4")
     self.assertEqual(build_route(self.track, "SUIN", "WS-BD-3").segments[-1].id, "CR-BD")
-    freight = build_route(self.track, "FREIGHT", "YS-KTX")
-    self.assertEqual(ids(freight)[-2:], ["CR-3", "CR-EXIT"])
+    self.assertEqual(build_route(self.track, "FREIGHT", "YS-KTX").segments[-1].id, "CR-3")
+    self.assertEqual(ids(build_route(self.track, "ITX_DEAD", "YS-TERM"))[-2:], ["CR-3", "CR-EXIT"])
     self.assertEqual(build_route(self.track, "GYEONGUI", platform="CR-3").segments[-1].id, "CR-3")
 
   def test_ktx_observed_from_seoul(self):
@@ -50,8 +50,6 @@ class TrackTests(unittest.TestCase):
     self.assertEqual(route.segments[0].id, "seoul>A:B01")
     self.assertEqual({s.kind for s in route.segments[:16]}, {"approach"})
     self.assertAlmostEqual(route.stops["YS"], 3400)
-    with self.assertRaises(ValueError):
-      build_route(self.track, "FREIGHT", "YS-KTX", approach="susaek")
 
   def test_segment_lookup(self):
     route = build_route(self.track, "GYEONGUI")
