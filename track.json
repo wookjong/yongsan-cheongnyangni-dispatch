@@ -40,11 +40,11 @@
     "station": "CR",
     "exit_length_m": 400,
     "platforms": {
-      "CR-3": {"junction": "J_CR:DN>3", "kinds": ["KTX", "FREIGHT"]},
+      "CR-3": {"junction": "J_CR:DN>3", "kinds": ["KTX", "FREIGHT", "ITX_DEAD"]},
       "CR-4": {"junction": "J_CR:DN>4", "kinds": ["GYEONGUI", "ITX"]},
       "CR-BD": {"junction": "J_CR:XO", "link": "J_CR:BDLINK", "kinds": ["SUIN"], "turn_s": 180}
     },
-    "through": {"FREIGHT": "CR-3"}
+    "through": {"FREIGHT": "CR-3", "ITX_DEAD": "CR-3"}
   },
 
   "turnbacks": {
@@ -59,7 +59,8 @@
     "ITX": {"origin": "YS-TERM", "stops": ["OS", "WS"], "dwell_s": 60, "terminal_dwell_s": 60},
     "KTX": {"origin": "YS-KTX", "approach": "seoul", "stops": [], "dwell_s": 0, "terminal_dwell_s": 120},
     "SUIN": {"origin": "WS-BD-3", "stops": [], "dwell_s": 30, "terminal_dwell_s": 30},
-    "FREIGHT": {"origin": "YS-KTX", "approach": "susaek", "stops": [], "dwell_s": 0, "terminal_dwell_s": 0}
+    "FREIGHT": {"origin": "YS-KTX", "approach": "susaek", "stops": [], "dwell_s": 0, "terminal_dwell_s": 0},
+    "ITX_DEAD": {"origin": "YS-TERM", "stops": [], "dwell_s": 0, "terminal_dwell_s": 0}
   },
 
   "conflicts": [

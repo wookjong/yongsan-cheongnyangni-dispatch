@@ -8,7 +8,7 @@ from .track import TRACK_FILE, load_track
 
 ALIASES = {"경의중앙": "GYEONGUI", "경의중앙선": "GYEONGUI",
            "수인분당": "SUIN", "수인분당선": "SUIN", "KTX-이음": "KTX",
-           "ITX-청춘": "ITX", "화물": "FREIGHT"}
+           "ITX-청춘": "ITX", "ITX회송": "ITX_DEAD", "화물": "FREIGHT"}
 
 
 def seconds(value):
