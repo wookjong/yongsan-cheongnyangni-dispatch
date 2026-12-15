@@ -1,6 +1,6 @@
 """코레일 공식 시각표(평일)에서 용산->청량리 하행 모델 입력 CSV를 만든다.
 
-입력: 과제연구/rail_observation/report/용산청량리_열차시간표_20261202.xlsx (평일_용산→청량리, 수인분당_왕십리청량리 시트)
+입력: 과제연구/rail_observation/report/용산청량리_열차시간표_20261202.xlsx (저장소 밖 로컬 자료. 저장소와 같은 폴더의 상위 26-2/과제연구에 있다고 본다) (평일_용산→청량리, 수인분당_왕십리청량리 시트)
 - 경의중앙·ITX-청춘: 용산 출발과 청량리 도착이 있는 열차. 역에 도착 시각이 있으면 정차, 없으면 통과다.
 - KTX: 코레일 시각표에는 용산~왕십리 시각이 없다(통과). 레일.블루(rail.blue) 운행시각표를 사용자가 직접 조회한 값
   (data/ktx_railblue_20261214.csv, 15초 단위, 통과 시각은 사이트 자체 제작일 수 있음)으로 용산~왕십리 통과와 청량리 도착을 둔다.
@@ -29,7 +29,7 @@ DEADHEAD = Path(__file__).parent / "data" / "itx_deadhead_railblue_20261214.csv"
 FREIGHT = Path(__file__).parent / "data" / "freight_plan_20261214.csv"
 # 레일.블루 KTX-이음 서울 출발 기준 소요 시간(초): 용산~왕십리 통과, 청량리 도착(821 외 17편 공통)
 RAILBLUE_OFFSETS = {"YS": 330, "IC": 495, "SB": 570, "HN": 690, "OS": 765, "EB": 870, "WS": 960, "CR": 1140}
-SOURCE = Path(__file__).resolve().parents[2] / "과제연구" / "rail_observation" / "report" / "용산청량리_열차시간표_20261202.xlsx"
+SOURCE = Path(__file__).resolve().parents[3] / "과제연구" / "rail_observation" / "report" / "용산청량리_열차시간표_20261202.xlsx"
 CODES = ["YS", "IC", "SB", "HN", "OS", "EB", "WS", "CR"]  # 시트 열 순서(역마다 도착, 출발/통과)
 KINDS = {"경의중앙": "GYEONGUI", "ITX-청춘": "ITX", "KTX": "KTX"}
 

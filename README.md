@@ -1,12 +1,12 @@
 # 용산-청량리 배차 시뮬레이터
 
-> `route-yongsan-cheongnyangni` 브랜치: 구간을 왕십리->청량리(2.4 km)에서 용산->청량리(12.7 km, 하행)로 넓히고 실제 평일 시간표(136편)로 돌린다. 선로는 `track.json`, 테스트는 저장소 밖 `../PBL2_tests`에 있다. 실험 결과는 `VALIDATION.md`에 있다.
+> PBL2 팀 저장소(THKim404/railway-scheduling-optimization)의 왕십리->청량리(2.4 km) 모델을 용산->청량리(12.7 km, 하행)로 넓히고 실제 평일 시간표(139편)로 돌린다. 선로는 `track.json`, 테스트는 `tests/`에 있다. 실험 결과는 `VALIDATION.md`에 있다.
 
 Python 3.10 이상과 표준 라이브러리만 사용하는 팀프로젝트용 구현이다. 별도 패키지 설치가 필요하지 않다. 제공된 의사코드와 피드백을 바탕으로 물리 시뮬레이터와 이벤트 기반 Beam Search를 분리했다.
 
 | 예시 파일 | 내용 |
 |---|---|
-| `examples/real_weekday_dn.csv` | 2026 평일 용산->청량리 하행 136편(경의중앙 89, KTX 18, ITX 18, 수인분당 9, ITX 회송 2). 출처는 "실제 평일 시간표" 절 |
+| `examples/real_weekday_dn.csv` | 2026 평일 용산->청량리 하행 139편(경의중앙 89, KTX 18, ITX 18, 수인분당 9, ITX 회송 2, 화물 3). 출처는 "실제 평일 시간표" 절 |
 | `examples/timetable.csv` | 위 시간표의 07:00-09:00 출발 17편(기본 입력) |
 | `examples/scenario.json` | 지연 3건 예시(출발 지연 2건, 운행 중 정차 1건) |
 | `examples/config.json` | 실측 회복(`observed_recovery`)을 켠 설정 |
@@ -128,7 +128,7 @@ UTF-8 또는 UTF-8 BOM CSV를 사용한다. 열차 수는 고정하지 않는다
 
 ## 실제 평일 시간표
 
-`examples/real_weekday_dn.csv`는 `../PBL2_tests/make_real_timetable.py`가 만든다.
+`examples/real_weekday_dn.csv`는 `tests/make_real_timetable.py`가 만든다.
 
 | 열차 | 정차역·통과역 시각의 출처 | 단위 |
 |---|---|---|
@@ -302,11 +302,10 @@ python simulate.py random-compare --timetable test_timetable.csv --seeds 1 2 3 4
 ## 검증과 실험 변경
 
 ```powershell
-cd ../PBL2_tests
-python -m unittest discover -s . -v
+python -m unittest discover -s tests -v
 ```
 
-테스트는 저장소 밖 `../PBL2_tests`에 있다(용산->청량리 선로·실제 시간표·실측 반영 스위치 검사 포함).
+테스트는 `tests/`에 있다(용산->청량리 선로·실제 시간표·실측 반영 스위치 검사 포함).
 
 단위 검사는 시간 해석, 우선순위, 가감속 적분, 열차 후미 점유, 즉시 반환, 선행 제동 검사, 접근구간 감속, 지연 주입, 미래 사건 비노출, 순서 변경 제약, 예측창 말단 비용과 Beam Search를 검증한다. 정상 가속·역 정차·단독 장애 감속에서 추종 이벤트가 발생하지 않는지, 실제 선행 열차 제약은 한 번 감지되는지도 검증한다. 조밀한 무작위 시간표는 시뮬레이터의 점유 함수와 별도로 작성한 구간 겹침 검사로 확인한다.
 
