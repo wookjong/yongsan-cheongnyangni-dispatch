@@ -55,8 +55,8 @@ class TrackTests(unittest.TestCase):
 
   def test_segment_lookup(self):
     route = build_route(self.track, "GYEONGUI")
-    self.assertEqual(route.segment_at(route.stops["SB"] - 1).id, "SB-DN-MAIN")
-    self.assertEqual(route.segment_at(route.length_m).id, "CR-4")
+    self.assertEqual(route.segments[route.index(route.stops["SB"] - 1)].id, "SB-DN-MAIN")
+    self.assertEqual(route.segments[route.index(route.length_m)].id, "CR-4")
 
 
 if __name__ == "__main__":
