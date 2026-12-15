@@ -52,6 +52,9 @@ class Config:
   entry_weight: float = 1.0
   arrival_weight: float = 1.0
   station_weight: float = 1.0  # 역별 시간표 시각(times) 편차 가중치. 역마다 |실제-예정|에 곱한다
+  # 켜면 실측처럼 늦어도 역 사이를 시간표 속도보다 빨리 달리지 않는다(FCFS·Beam 모두, recovery_speed_kmh 하한 없음).
+  # 실측 7일: 용산 지연 60 s 이상 열차의 역간 주행시간 중앙값이 시간표와 -4~+4 s 차이다.
+  observed_recovery: bool = False
   observed_dwell: bool = False  # 실측 역별 추가 정차시간(dwell.py)을 쓴다. 기본은 꺼서 시간표 정차시간만 선다
   unfinished_wait_weight: float = 0.01
   max_simulation_s: float = 172800.0

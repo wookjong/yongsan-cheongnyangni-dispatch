@@ -498,7 +498,8 @@ class World:
     # recovery_speed_kmh와 지금 달리는 시간표 구간의 시간표 속도 중 큰 값이다(역마다 배정 시간이 달라 구간별로 본다).
     c = self.config
     cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)
-    return min(cap, max(c.recovery_speed_kmh, self.planned_speed(train) * 3.6))
+    floor = 0 if c.observed_recovery else c.recovery_speed_kmh
+    return min(cap, max(floor, self.planned_speed(train) * 3.6))
 
   def schedule_speed(self, train):
     """다음 시간표 시각점(역별 시각이 없으면 청량리 예정 도착, 여유 schedule_margin_s 포함)을 지키는 가장 낮은 순항속도(km/h)를 구한다.
@@ -532,7 +533,7 @@ class World:
   def target_speed(self, train):
     # 속도 정책별 목표속도(km/h)다. 시간표 추종 속도와 회복 속도는 그 정책일 때만 계산한다.
     c = self.config
-    cap = min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)
+    cap = self.recovery_limit(train) if c.observed_recovery else min(c.line_speed_kmh, train.service.vehicle.max_speed_kmh)
     mode = self.modes.get(train.id, "timetable")
     leaders = []
     if mode == "follow":
