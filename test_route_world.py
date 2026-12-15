@@ -321,6 +321,22 @@ class TrackUseTests(unittest.TestCase):
     self.assertEqual((extras, none), ((0, 2, 0, 2, 10, 0), (0,) * 6))
     self.assertAlmostEqual(on - off, 10, delta=CONFIG.dt_s)
 
+  def test_observed_recovery(self):
+    # 설정 observed_recovery를 켜면 늦은 열차도 시간표 속도보다 빨리 달리지 않는다(Beam의 recover 정책 포함).
+    def top_speed(observed, mode):
+      incident = {"train_id": "G", "kind": "departure", "duration_s": 120, "event_id": 0}
+      world = World([service("G")], replace(CONFIG, observed_recovery=observed), [incident])
+      world.modes["G"] = mode
+      frames, _ = finish(world)
+      world.planned_speed(world.trains["G"])
+      planned = max(v for _, v in world.planned["G"])
+      return max(f[0]["G"][1] for f in frames), planned
+    fast, planned = top_speed(False, "recover")
+    self.assertGreater(fast, planned + 1)
+    for mode in ("timetable", "recover"):
+      slow, planned = top_speed(True, mode)
+      self.assertLessEqual(slow, planned + 0.1)
+
   def test_cheongnyangni_platforms_are_independent(self):
     # 4번선에 경의중앙이 서 있어도 KTX는 3번선으로 들어간다. 같은 4번선은 앞 열차가 비울 때까지 기다린다.
     g = service("G", dep=100, terminal_dwell_s=600)
