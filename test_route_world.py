@@ -300,6 +300,13 @@ class TrackUseTests(unittest.TestCase):
     self.assertLess(g.arrived, k.arrived)
     self.assertLessEqual(abs(g.arrived - g.service.arrival), 10)
 
+  def test_yongsan_slow_zone(self):
+    # 용산에서 출발하는 열차는 처음 800 m를 30 km/h 이하로 달린다. 통과하는 KTX에는 없다.
+    world = World([service("G", delay=120), service("K", "KTX", dep=900)], CONFIG)
+    frames, _ = finish(world)
+    self.assertEqual((world.paths["G"].slow, world.paths["K"].slow), (((0.0, 800.0, 30),), ()))
+    self.assertLessEqual(max(f[0]["G"][1] for f in frames if 0 <= f[0]["G"][0] < 800), 30 / 3.6 + 0.01)
+
   def test_cheongnyangni_platforms_are_independent(self):
     # 4번선에 경의중앙이 서 있어도 KTX는 3번선으로 들어간다. 같은 4번선은 앞 열차가 비울 때까지 기다린다.
     g = service("G", dep=100, terminal_dwell_s=600)
