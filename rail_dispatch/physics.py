@@ -65,7 +65,7 @@ class Path:
   offset: float  # 경로 시작 -> 진입점(x=0) 거리
   merge: str  # 진입 역(YS, WS). 역마다 합류 토큰이 따로 있다.
   stops: tuple  # 중간 정차 위치
-  dwells: tuple  # 중간역별 정차시간(서빙고 대피선 대기 포함)
+  dwells: tuple  # 중간역별 정차시간(서빙고·왕십리 대피선 대기 포함)
   timed: tuple  # 시간표 역 (위치, 예정시각, 정차 여부). 정차역은 예정 출발, 통과역은 통과 시각
   arrival_x: float  # 청량리 정지(회송은 통과) 위치
   end_x: float  # 경로 끝
@@ -171,17 +171,21 @@ class World:
               if getattr(service, k, None) is None}
     if "stops" in values:
       values["stops"] = tuple(values["stops"])
-    return replace(service, **values)
+    resolved = replace(service, **values)
+    # 왕십리 대피(ws_wait_s)는 운행 중 추월로만 정한다. 추월을 끄면 없앤다. 시간표의 서빙고 대피는 그대로 둔다.
+    if not self.config.allow_overtake or not self.config.allow_ws_overtake:
+      resolved = replace(resolved, ws_wait_s=None, ws_yield_to=())
+    return resolved
 
   def make_path(self, s):
     t = self.track
-    route = build_route(t, s.kind, s.origin, s.approach, s.loop, s.platform)
+    route = build_route(t, s.kind, s.origin, s.approach, s.loop, s.platform, ws_loop=s.ws_wait_s is not None)
     merge = next((c for c, m in t["merges"].items() if s.origin == m["branch"]), next(iter(t["stations"])))
     platform = s.platform or terminal_platform(t, s.kind)
     through = s.kind in t["terminal"]["through"]
     offset = route.stops[merge]
     codes = [c for c in s.stops if c in route.stops and route.stops[c] > offset]
-    loop_wait = {c: s.loop_wait_s for c in t["loops"]} if s.loop else {}
+    loop_wait = {"SB": s.loop_wait_s if s.loop else 0, "WS": s.ws_wait_s or 0}
     stops = tuple(route.stops[c] - offset for c in codes)
     dwells = tuple(s.dwell_s + loop_wait.get(c, 0) for c in codes)
     # 역별 시간표 시각: 정차역은 예정 출발, 통과역은 통과 시각이다. 청량리(도착)는 arrival로 따로 본다.
@@ -225,6 +229,12 @@ class World:
     result.events = []
     result.prediction = True
     return result
+
+  def set_ws_route(self, ident, wait_s, yield_to=()):
+    # 운행 중 왕십리 대피선 사용 여부를 바꾼다(None이면 본선). yield_to의 열차가 왕십리를 지날 때까지 기다린다.
+    train = self.trains[ident]
+    train.service = replace(train.service, ws_wait_s=wait_s, ws_yield_to=tuple(yield_to))
+    self.paths[ident] = self.make_path(train.service)
 
   def set_overtake_route(self, ident, enabled, wait_s=0.0, yield_to=()):
     # 운행 중 서빙고 대피선 사용 여부를 바꾼다. yield_to의 열차가 서빙고를 지날 때까지 대피선에서 기다린다.
@@ -379,7 +389,7 @@ class World:
     horizon = stop_distance(top, b, c.reaction_s + c.dt_s, c.safety_margin_m) + c.block_length_m
     train.blocking_train = None
     # 정차 중(중간역 정차, 장애 정차)인 열차는 앞 진로를 미리 잡지 않는다. 출발 직전 단계에 다시 예약한다.
-    # 잡아 두면 서빙고 대피선 열차가 분기기를 막아 본선 열차가 앞지르지 못한다.
+    # 잡아 두면 서빙고·왕십리 대피선 열차가 분기기를 막아 본선 열차가 앞지르지 못한다.
     if train.v < EPS and (self.t + c.dt_s < train.stop_until - EPS or train.stop_remaining > c.dt_s):
       train.authority = train.x
       return train.authority
@@ -407,16 +417,19 @@ class World:
     return train.authority
 
   def hold_for_yield(self, train):
-    # 서빙고 대피선에 선 열차는 먼저 보내기로 한 열차(시간표 순서)가 서빙고를 지날 때까지 정차를 늘린다.
+    # 대피선에 선 열차는 먼저 보내기로 한 열차가 그 역을 떠날 때까지 정차를 늘린다(그 역에 서는 열차면 출발까지).
+    # 서빙고는 yield_to(시간표 sb_yield 또는 FCFS 추월), 왕십리는 ws_yield_to(FCFS 추월)를 본다.
     # 시간표에 없는 열차(일부 시간대만 돌릴 때)는 기다리지 않는다.
-    def at(ident, code):
-      return self.paths[ident].route.stops[code] - self.paths[ident].offset
-    if train.v > EPS or not train.service.yield_to:
+    if train.v > EPS:
       return
-    for code in self.track["loops"]:
-      waiting = [i for i in train.service.yield_to
-                 if i in self.trains and self.trains[i].state != "DONE" and self.trains[i].x < at(i, code)]
-      if train.x == at(train.id, code) and waiting:
+    def at(ident, code):
+      path = self.paths[ident]
+      return path.route.stops.get(code, -1) - path.offset
+
+    for code, others in (("SB", train.service.yield_to), ("WS", train.service.ws_yield_to)):
+      waiting = [i for i in others if i in self.trains and self.trains[i].state != "DONE" and
+                 self.trains[i].x < at(i, code) + EPS]
+      if waiting and train.x == at(train.id, code):
         # 다음 단계까지 정차로 둔다(authority_for가 정차 중인 열차의 앞 진로를 잡지 않게).
         train.stop_until = max(train.stop_until, self.t + 2 * self.config.dt_s)
 
@@ -686,14 +699,20 @@ class World:
         if key in bodies and bodies[key] != train.id:
           raise Unsafe(f"t={self.t:.3f}: predicted block collision {key}")
         bodies[key] = train.id
-    # 같은 역에서 진입한 열차끼리는 진입 순서를 지킨다. 서빙고 대피선에 들어가는 열차는 뒤 열차가 앞지를 수 있고,
+    # 같은 역에서 진입한 열차끼리는 진입 순서를 지킨다. 서빙고·왕십리 대피선에 들어가는 열차는 뒤 열차가 앞지를 수 있고,
     # 청량리 다른 승강장처럼 갈라진 선로에 있는 열차끼리는 비교하지 않는다.
     for merge in {p.merge for p in self.paths.values()}:
       entered = [self.trains[i] for i in self.entry_sequence
                  if self.trains[i].state != "DONE" and self.paths[i].merge == merge]
       for leader, follower in zip(entered, entered[1:]):
         x = proposals[follower.id][0]
-        if leader.service.loop or self.span(follower, x - EPS, x - EPS)[0] not in self.paths[leader.id].ids:
+        path = self.paths[leader.id]
+        if self.span(follower, x - EPS, x - EPS)[0] not in path.ids:
+          continue
+        # A planned siding cannot authorize a change of order upstream of it.
+        if any(loop["loop"] in path.ids and
+               leader.x >= path.route.stops[code] - path.offset - self.track["platform_length_m"] - EPS
+               for code, loop in self.track["loops"].items()):
           continue
         if x > proposals[leader.id][0] - leader.service.vehicle.length_m + EPS:
           raise Unsafe(f"t={self.t:.3f}: predicted overtake {follower.id}/{leader.id}")

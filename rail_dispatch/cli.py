@@ -161,13 +161,13 @@ def random_departure_services(services, config, seed):
         delay = rng.gauss(config.random_departure_mean_s, config.random_departure_std_s)
         if 0 <= delay <= config.random_departure_max_s:
           break
-    sampled.append(replace(service, departure_delay_s=delay, loop=False,
+    sampled.append(replace(service, departure_delay_s=delay, loop=False, ws_wait_s=None,
                            loop_wait_s=0.0, yield_to=()))
   return sampled
 
 
 def random_departure_comparison(services, config, seeds, output, display="quiet"):
-  # Paired seeds compare the same sampled delays with the SB siding enabled and disabled.
+  # Paired seeds compare the same sampled delays with the passing sidings enabled and disabled.
   if not seeds:
     raise ValueError("seeds must not be empty")
   root = Path(output)
@@ -177,7 +177,7 @@ def random_departure_comparison(services, config, seeds, output, display="quiet"
     print(f"SEED {seed}", flush=True)
     folder = root / f"seed_{seed}"
     folder.mkdir(parents=True, exist_ok=True)
-    normal = [replace(s, departure_delay_s=0, loop=False, loop_wait_s=0.0, yield_to=())
+    normal = [replace(s, departure_delay_s=0, loop=False, ws_wait_s=None, loop_wait_s=0.0, yield_to=())
               for s in services]
     delayed = random_departure_services(services, config, seed)
     json_write(folder / "departure_delays.json",

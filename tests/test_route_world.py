@@ -1,6 +1,6 @@
-"""용산->청량리 World(진입·지연·선로 수·승강장·대피선)와 FCFS·Beam 테스트.
+"""용산->청량리로 넓힌 World(진입·지연·선로 수·승강장·대피선)와 Beam 연결 테스트.
 
-팀 원본 테스트(왕십리->청량리 모델)의 검사를 새 경로로 옮긴 것과 확장 모델의 경계 사례를 함께 둔다.
+팀 원본 tests/test_simulator.py(왕십리->청량리 모델)의 검사를 새 경로로 옮긴 것과 확장 모델의 edge case를 함께 둔다.
 """
 import random
 import tempfile
@@ -224,7 +224,7 @@ class TimetableTests(unittest.TestCase):
 
   def test_uneven_real_timetable_kept(self):
     # 실제 시간표는 역 사이마다 배정 시간이 고르지 않다. 회복 상한을 구간별 시간표 속도로 두므로 혼자 달리면 정시다.
-    services = load_timetable(Path(__file__).parents[1] / "examples" / "real_weekday_dn.csv", VEHICLES, CONFIG)
+    services = load_timetable(Path(__file__).resolve().parents[1] / "examples" / "real_weekday_dn.csv", VEHICLES, CONFIG)
     self.assertEqual(len(services), 139)  # KTX-이음 병결 6쌍은 한 열차(길이 301 m), ITX 회송 2편·화물 3편 포함
     # 화물은 혼자 달려도 통과역을 6~20 s 일찍 지난다(가감속이 약한 차량에서 시각점 추종 오차가 크다).
     for ident, per_station in (("K5003", 10), ("S2003", 10), ("3223", 20)):
@@ -258,6 +258,34 @@ class TimetableTests(unittest.TestCase):
 
 
 class TrackUseTests(unittest.TestCase):
+  def test_siding_exit_stays_reserved_for_passing_train_inside_braking_distance(self):
+    for code, station in (("SB", 3600), ("WS", 10300)):
+      with self.subTest(station=code):
+        leader = service("G", loop=code == "SB", ws_wait_s=0 if code == "WS" else None)
+        world = World([leader, service("K", "KTX", dep=220)], CONFIG)
+        world.t = 1000
+        world.entry_sequence = ["G", "K"]
+        for train in world.trains.values():
+          train.state = "RUNNING"
+          train.entered = train.ready
+        g, k = world.trains["G"], world.trains["K"]
+        g.x = station
+        g.next_stop = world.paths["G"].stops.index(station) + 1
+        g.stop_until = world.t + 2
+        k.x, k.v = station - 100, 18
+        exit_id = world.track["loops"][code]["exit"]
+        world.prepare()
+        world.advance()
+        self.assertEqual(world.reserved[exit_id], "K")
+        # The dwell ends while the passing train still needs the junction.
+        world.prepare()
+        world.advance()
+        self.assertEqual(world.reserved[exit_id], "K")
+        self.assertEqual(g.x, station)
+        finish(world)
+        self.assertLess(k.arrived, g.arrived)
+        self.assertNotIn(exit_id, world.reserved)
+
   def test_seobinggo_loop_lets_ktx_overtake(self):
     def arrivals(loop):
       world = World([service("G", dep=100, loop=loop), service("K", "KTX", dep=220, slack=-200)], CONFIG)
@@ -488,8 +516,20 @@ class SearchTests(unittest.TestCase):
                 loops={i: t.service.loop for i, t in world.trains.items()},
                 loop_waits={i: t.service.loop_wait_s for i, t in world.trains.items()})
     candidates = scheduler.overtaking_candidates(world, plan, set(world.trains))
-    self.assertEqual(len(candidates), 1)
+    self.assertEqual(len(candidates), 2)
     self.assertTrue(candidates[0].loops["G"])
+    self.assertEqual(candidates[0].ws_waits, {})
+    self.assertFalse(candidates[1].loops["G"])
+    self.assertIn("G", candidates[1].ws_waits)
+    self.assertNotEqual(candidates[1].key(), plan.key())
+    self.assertEqual(plan.ws_waits, {})
+    at_switch = world.clone()
+    path = at_switch.paths["G"]
+    entry = at_switch.track["loops"]["WS"]["entry"]
+    at_switch.trains["G"].x = path.route.starts[path.route.ids.index(entry)] - path.offset
+    self.assertEqual(scheduler.overtaking_candidates(at_switch, plan, set(world.trains)), [])
+    disabled = Scheduler(replace(world.config, allow_overtake=False))
+    self.assertEqual(disabled.overtaking_candidates(world, plan, set(world.trains)), [])
     self.assertIsNone(scheduler.predict(world, candidates[0], set(world.trains))[1])
 
   def test_freight_gets_long_departure_candidates(self):
@@ -508,6 +548,38 @@ class SearchTests(unittest.TestCase):
       scheduler.search(world, ["TEST"])
     self.assertTrue(set(SMALL_BEAM.freight_departure_offsets_s) <= seen["FREIGHT"])
     self.assertEqual(max(seen["GYEONGUI"]), SMALL_BEAM.departure_window_s)
+
+  def test_wangsimni_pass_after_seobinggo(self):
+    for enabled in (False, True):
+      config = replace(CONFIG, workers=1, lookahead_s=50, beam_width=1, allow_ws_overtake=enabled)
+      world = World([service("G"), service("K", "KTX", dep=550, slack=-200)], config)
+      for _ in range(2000):
+        world.prepare()
+        if world.trains["K"].blocked and 4000 < world.trains["G"].x < 10000:
+          break
+        world.advance()
+      else:
+        self.fail("Expected a blocked follower before Wangsimni")
+      scheduler = Scheduler(config)
+      record = scheduler.search(world, ["blocked"])
+      self.assertEqual("G" in record["ws_overtake_waits"], enabled)
+      self.assertEqual("WS-DN-LOOP" in world.paths["G"].ids, enabled)
+      self.assertIn("SB-DN-MAIN", world.paths["G"].ids)
+      if enabled:
+        self.assertEqual(record["overtake_comparison"]["selected"], "with_overtaking")
+        self.assertTrue(any(d["kind"] == "overtake" and d["value"]["station"] == "WS"
+                            for d in scheduler.deviations))
+      finish(world)
+      self.assertEqual(world.trains["K"].arrived < world.trains["G"].arrived, enabled)
+
+  def test_independent_siding_waits(self):
+    g = service("G", loop=True, loop_wait_s=12, ws_wait_s=47)
+    path = World([g], CONFIG).paths["G"]
+    self.assertEqual(path.dwells, (30, 42, 30, 30, 30, 77))
+    # 추월을 꺼도 시간표의 서빙고 대피는 지키고, 운행 중 추월인 왕십리 대피만 없앤다.
+    disabled = World([g], replace(CONFIG, allow_overtake=False)).paths["G"]
+    self.assertEqual(disabled.dwells, (30, 42, 30, 30, 30, 30))
+    self.assertIn("WS-GJ-DN", disabled.ids)
 
   def test_quadratic_time_weight_increases_with_lateness(self):
     self.assertEqual(effective_weight(2, 0, 60), 2)
@@ -583,8 +655,8 @@ class SearchTests(unittest.TestCase):
 
   def test_beam_selects_beneficial_dynamic_overtake(self):
     services = [service("G", dep=100), service("K", "KTX", dep=220, slack=-200)]
-    config = replace(CONFIG, beam_width=2, departure_window_s=5, min_update_s=15, max_update_s=30,
-                     allow_reorder=False, workers=1)
+    config = Config(beam_width=2, departure_window_s=5, min_update_s=15, max_update_s=30,
+                    allow_reorder=False, workers=1)
     with tempfile.TemporaryDirectory() as folder:
       world, scheduler, totals = run(services, config, [], folder, "beam", "quiet")
     self.assertTrue(any(d["kind"] == "overtake" for d in scheduler.deviations))

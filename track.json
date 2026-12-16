@@ -26,7 +26,8 @@
   },
 
   "loops": {
-    "SB": {"entry": "J_SB:DN_ENTRY", "main": "SB-DN-MAIN", "loop": "SB-DN-LOOP", "exit": "J_SB:DN_EXIT"}
+    "SB": {"entry": "J_SB:DN_ENTRY", "main": "SB-DN-MAIN", "loop": "SB-DN-LOOP", "exit": "J_SB:DN_EXIT"},
+    "WS": {"entry": "J_WS:DN_ENTRY", "main": "WS-GJ-DN", "loop": "WS-DN-LOOP", "exit": "J_WS:GJ>DN"}
   },
 
   "merges": {

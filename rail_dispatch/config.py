@@ -60,7 +60,8 @@ class Config:
   arrival_weight: float = 1.0
   station_weight: float = 1.0  # 역별 시간표 시각(times) 편차 가중치. 역마다 |실제-예정|에 곱한다
   quadratic_weight_scale_s: float = 60.0  #늦을수록 가중치를 키운다: w(1 + (지연/60 s)^2)
-  allow_overtake: bool = True  #운행 중 서빙고 대피선 추월(FCFS는 우선순위 규칙, Beam은 예측으로 판단). 시간표의 대피는 늘 지킨다
+  allow_overtake: bool = True  #운행 중 대피선 추월(FCFS는 우선순위 규칙, Beam은 예측으로 판단). 시간표의 대피는 늘 지킨다
+  allow_ws_overtake: bool = True  #왕십리 대피선도 운행 중 추월에 쓴다
   overtake_wait_cap_s: float = 1800.0  #대피선 추가 대기 상한
   overtake_lookahead_s: float = 1800.0  #추월 후보를 비교하는 긴 예측 시간
   random_departure_mean_s: float = 161.4  #random-departure-compare의 출발 지연 분포(절단 정규분포)

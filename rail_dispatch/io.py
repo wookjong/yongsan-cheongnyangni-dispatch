@@ -68,6 +68,8 @@ class Service:
   platform: str | None = None  # 청량리 도착 승강장(없으면 종류별 배정)
   dwell_s: float | None = None
   terminal_dwell_s: float | None = None
+  ws_wait_s: float | None = None  # 왕십리 대피선 추가 대기(None이면 본선, 운행 중 추월로만 정한다)
+  ws_yield_to: tuple = ()  # 왕십리 대피선에서 먼저 보내는 열차 id(FCFS 규칙 추월)
 
   @property
   def lane(self):
