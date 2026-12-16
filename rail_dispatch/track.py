@@ -74,7 +74,7 @@ def service_defaults(track, kind):
   return dict(track["services"][kind])
 
 
-def station_zone(track, code, kind, origin, approach, loop, platform):
+def station_zone(track, code, kind, origin, approach, loop, platform, ws_loop=False):
   # 역 앞(before)과 뒤(after)에 놓이는 선로 Segment다. 일반 역은 본선 폐색 위의 한 점이다.
   P, J = track["platform_length_m"], track["junction_length_m"]
   if code == "YS":
@@ -85,10 +85,11 @@ def station_zone(track, code, kind, origin, approach, loop, platform):
         raise ValueError(f"Approach length unknown: {approach}")
       before[:0] = blocks(approach, "A", length, track["block_length_m"], "approach")
     return before, [Segment(track["origins"][origin]["junction"], J, "junction")]
-  if code in track["loops"]:
-    sb = track["loops"][code]
-    side = sb["loop"] if loop else sb["main"]
-    return [Segment(sb["entry"], J, "junction"), Segment(side, P, "platform")], [Segment(sb["exit"], J, "junction")]
+  if code in track["loops"] and origin != track["merges"].get(code, {}).get("branch"):
+    use_loop = ws_loop if code == "WS" else loop
+    passing = track["loops"][code]
+    side = passing["loop"] if use_loop else passing["main"]
+    return [Segment(passing["entry"], J, "junction"), Segment(side, P, "platform")], [Segment(passing["exit"], J, "junction")]
   if code in track["merges"]:
     ws = track["merges"][code]
     if origin != ws["branch"]:
@@ -109,11 +110,11 @@ def station_zone(track, code, kind, origin, approach, loop, platform):
   return [], []
 
 
-def build_route(track, kind, origin="YS-GJ-DN", approach=None, loop=False, platform=None):
+def build_route(track, kind, origin="YS-GJ-DN", approach=None, loop=False, platform=None, ws_loop=False):
   """열차 종류의 용산(수인분당 승강장에서 출발하면 왕십리)->청량리 경로를 만든다.
 
   origin: 출발 선로(YS-GJ-DN, YS-TERM, YS-KTX, WS-BD-3), approach: 그 앞 외부 접근 선로(seoul 등),
-  loop: 서빙고 대피선 사용 여부, platform: 청량리 승강장(없으면 종류별 기본 배정) 또는 왕십리 반복선.
+  loop: 서빙고 대피선 사용 여부, ws_loop: 왕십리 대피선 사용 여부, platform: 청량리 승강장(없으면 종류별 기본 배정) 또는 왕십리 반복선.
   """
   platform = platform or terminal_platform(track, kind)
   turnback = track["turnbacks"].get(platform)
@@ -123,7 +124,7 @@ def build_route(track, kind, origin="YS-GJ-DN", approach=None, loop=False, platf
       codes = codes[codes.index(code):]
   if turnback:
     codes = [turnback["station"]]
-  zones = {c: station_zone(track, c, kind, origin, approach, loop, platform) for c in codes}
+  zones = {c: station_zone(track, c, kind, origin, approach, loop, platform, ws_loop) for c in codes}
   km = {c: track["stations"][c][1] * 1000 for c in codes}
   segments, stops, x = [], {}, 0.0
   for i, code in enumerate(codes):

@@ -1,3 +1,7 @@
 __pycache__/
 *.pyc
-runs/
+runs/*
+!runs/random_departure_study/
+runs/random_departure_study/*
+!runs/random_departure_study/morning_trains.csv
+!runs/random_departure_study/morning_by_type.csv

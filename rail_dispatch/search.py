@@ -1,6 +1,7 @@
 """사건이 생길 때마다 다시 계획하는 Beam Search: 출발 열차 -> 앞 열차부터 속도 순으로 확장한다."""
 import json
 import math
+import multiprocessing
 import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
@@ -29,17 +30,19 @@ class Plan:
   score: float = math.inf
   loops: dict = field(default_factory=dict)
   loop_waits: dict = field(default_factory=dict)
+  ws_waits: dict = field(default_factory=dict)
 
   def copy(self):
     # 자식 후보의 변경이 부모 후보나 같은 Beam의 다른 후보에 영향을 주지 않도록 복사한다.
     return Plan(list(self.order), dict(self.gates), dict(self.modes), self.score,
-                dict(self.loops), dict(self.loop_waits))
+                dict(self.loops), dict(self.loop_waits), dict(self.ws_waits))
 
   def key(self):
     # 동일 계획을 식별하는 불변 튜플이다. 비용은 계획의 결과이므로 키에서 제외한다.
     # gates와 modes는 딕셔너리 삽입 순서가 달라도 같은 내용이면 같은 키가 되도록 정렬한다.
     return (tuple(self.order), tuple(sorted(self.gates.items())), tuple(sorted(self.modes.items())),
-            tuple(sorted(self.loops.items())), tuple(sorted(self.loop_waits.items())))
+            tuple(sorted(self.loops.items())), tuple(sorted(self.loop_waits.items())),
+            tuple(sorted(self.ws_waits.items())))
 
 
 def plan_order(plan):
@@ -152,6 +155,9 @@ class Scheduler:
     world.order = list(plan.order)
     world.gates = dict(plan.gates)
     world.modes = dict(plan.modes)
+    for ident, wait in plan.ws_waits.items():
+      if world.trains[ident].service.ws_wait_s != wait:
+        world.set_ws_route(ident, wait)
     for ident, enabled in plan.loops.items():
       wait_s = plan.loop_waits.get(ident, 0.0)
       if (world.trains[ident].service.loop != enabled or
@@ -273,7 +279,7 @@ class Scheduler:
     todo = [plan for key, plan in unique.items() if key not in self.cache]
     if self.config.workers > 1 and len(todo) > 1:
       global POOL
-      POOL = POOL or ProcessPoolExecutor(self.config.workers)
+      POOL = POOL or ProcessPoolExecutor(self.config.workers, mp_context=multiprocessing.get_context("spawn"))
       # scope는 목록으로 넘긴다. 다른 프로세스에서는 집합 순서가 달라져 cost()의 합이 끝자리에서 달라질 수 있다.
       tasks = [(self.config, world, plan, list(scope)) for plan in todo]
       results = dict(zip((plan.key() for plan in todo), POOL.map(predict_task, tasks)))
@@ -319,41 +325,46 @@ class Scheduler:
     return result or [first]
 
   def overtaking_candidates(self, world, plan, scope):
-    # 현재 실제 추종 제약을 받는 열차에 한해, 서빙고 대피선을 쓰는 계획을 추가한다.
-    # 열차가 대피선 진입 분기기를 지난 뒤에는 경로를 바꾸지 않는다.
-    if not self.config.allow_overtake or "SB" not in world.track["loops"]:
+    if not self.config.allow_overtake:
       return []
-    loop = world.track["loops"]["SB"]
     candidates = []
     for follower in world.active():
-      leader_id = follower.blocking_train
-      if not follower.blocked or leader_id not in scope or leader_id not in world.trains:
+      ident = follower.blocking_train
+      if not follower.blocked or ident not in scope or ident not in world.trains:
         continue
-      leader = world.trains[leader_id]
-      if (leader.state in ("PENDING", "DONE") or plan.loops.get(leader_id, leader.service.loop) or
-          "SB" not in leader.service.stops or
-          world.paths[follower.id].merge != world.paths[leader_id].merge or
-          world.paths[follower.id].route.ids.count(loop["main"]) == 0):
-        continue
-      path = world.paths[leader_id]
-      entry_index = path.route.index(path.route.starts[path.route.ids.index(loop["entry"])])
-      switch_x = path.route.starts[entry_index] - path.offset
-      if leader.x >= switch_x - 1e-6:
-        continue
-      station_x = path.route.stops["SB"] - path.offset
+      leader = world.trains[ident]
+      path = world.paths[ident]
       follower_path = world.paths[follower.id]
-      follower_station_x = follower_path.route.stops["SB"] - follower_path.offset
-      clear_x = follower_station_x + leader.service.vehicle.length_m + follower.service.vehicle.length_m
-      if follower.x >= clear_x:
+      if leader.state in ("PENDING", "DONE") or follower_path.merge != path.merge:
         continue
-      leader_eta = world.minimum_time(leader, world.recovery_limit(leader), station_x)
-      follower_cap = min(self.config.line_speed_kmh, follower.service.vehicle.max_speed_kmh)
-      follower_eta = world.minimum_time(follower, follower_cap, clear_x)
-      wait_s = min(self.config.overtake_wait_cap_s, max(0.0, follower_eta - leader_eta))
-      candidate = plan.copy()
-      candidate.loops[leader_id] = True
-      candidate.loop_waits[leader_id] = wait_s
-      candidates.append(candidate)
+      for code, loop in world.track["loops"].items():
+        if code == "WS" and (not self.config.allow_ws_overtake or ident in plan.ws_waits):
+          continue
+        if code == "SB" and plan.loops.get(ident, leader.service.loop):
+          continue
+        if (code not in leader.service.stops or loop["main"] not in path.ids or
+            loop["main"] not in follower_path.ids):
+          continue
+        entry_index = path.route.index(path.route.starts[path.route.ids.index(loop["entry"])])
+        switch_x = path.route.starts[entry_index] - path.offset
+        if leader.x >= switch_x - 1e-6:
+          continue
+        station_x = path.route.stops[code] - path.offset
+        follower_station_x = follower_path.route.stops[code] - follower_path.offset
+        clear_x = follower_station_x + leader.service.vehicle.length_m + follower.service.vehicle.length_m
+        if follower.x >= clear_x:
+          continue
+        leader_eta = world.minimum_time(leader, world.recovery_limit(leader), station_x)
+        follower_cap = min(self.config.line_speed_kmh, follower.service.vehicle.max_speed_kmh)
+        follower_eta = world.minimum_time(follower, follower_cap, clear_x)
+        wait_s = min(self.config.overtake_wait_cap_s, max(0.0, follower_eta - leader_eta))
+        candidate = plan.copy()
+        if code == "WS":
+          candidate.ws_waits[ident] = wait_s
+        else:
+          candidate.loops[ident] = True
+          candidate.loop_waits[ident] = wait_s
+        candidates.append(candidate)
     return candidates
 
   def search(self, world, reasons):
@@ -367,6 +378,8 @@ class Scheduler:
     future_ids = {i for i in scope if world.trains[i].entered is None}
     active_ids = [t.id for t in sorted(world.active(), key=front_order) if t.entered is not None and t.arrived is None]
     incumbent = Plan(list(world.order), dict(world.gates), dict(world.modes),
+                     ws_waits={i: t.service.ws_wait_s for i, t in world.trains.items()
+                               if t.service.ws_wait_s is not None},
                      loops={i: t.service.loop for i, t in world.trains.items()},
                      loop_waits={i: t.service.loop_wait_s for i, t in world.trains.items()})
     # 기존 계획도 같은 현재 상태에서 평가해 새 계획과 비교한다.
@@ -447,7 +460,7 @@ class Scheduler:
     overtake_comparison = None
     overtaking = self.overtaking_candidates(world, best, scope)
     if overtaking:
-      # 서빙고까지의 영향이 기본 look-ahead 밖에 있을 수 있어, 조건을 만족하는 경우에만
+      # 서빙고·왕십리까지의 영향이 기본 look-ahead 밖에 있을 수 있어, 조건을 만족하는 경우에만
       # 해당 열차가 목적지에 도착할 수 있는 긴 범위로 미사용/사용 비용을 한 번 비교한다.
       horizon = max(self.config.overtake_lookahead_s, self.config.lookahead_s)
       baseline_cost, baseline_error = self.predict(world, best, scope, horizon)
@@ -490,6 +503,10 @@ class Scheduler:
     for item in decisions:
       if item["gate_s"] > max(item["base_s"], world.trains[item["train_id"]].ready) + 1e-6:
         deviations.append({"kind": "hold", "train_id": item["train_id"], "value": item["gate_s"] - item["base_s"]})
+    for ident, wait in best.ws_waits.items():
+      if ident not in incumbent.ws_waits:
+        deviations.append({"kind": "overtake", "train_id": ident,
+                           "value": {"station": "WS", "enabled": True, "wait_s": wait}})
     for ident, enabled in best.loops.items():
       if enabled != incumbent.loops.get(ident, False):
         deviations.append({"kind": "overtake", "train_id": ident,
@@ -527,6 +544,7 @@ class Scheduler:
               "rejected": self.rejected - before_rejects,
               "wall_s": time.perf_counter() - started,
               "order": best.order, "gates": best.gates, "modes": best.modes,
+              "ws_overtake_waits": best.ws_waits,
               "overtake_routes": {i: {"enabled": enabled, "wait_s": best.loop_waits.get(i, 0.0)}
                                   for i, enabled in best.loops.items()},
               "departure_decisions": decisions, "entry_order_changed": previous_pending != selected_pending,

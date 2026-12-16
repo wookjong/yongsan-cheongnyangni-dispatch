@@ -68,6 +68,7 @@ class Service:
   platform: str | None = None  # 청량리 도착 승강장(없으면 종류별 배정)
   dwell_s: float | None = None
   terminal_dwell_s: float | None = None
+  ws_wait_s: float | None = None  # None keeps the main route, zero selects the siding.
 
   @property
   def lane(self):

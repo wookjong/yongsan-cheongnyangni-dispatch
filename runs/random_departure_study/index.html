@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Randomized dispatch delay study</title>
+<title>Morning train delays | Seobinggo and Wangsimni</title>
 <style>
 :root { color-scheme: light dark; }
 .report { max-width: 1080px; margin: 0 auto; padding: 24px; color: var(--vscode-foreground, CanvasText); font: 14px/1.55 var(--vscode-font-family, system-ui, sans-serif); }
@@ -19,8 +19,7 @@ a { color: var(--vscode-textLink-foreground, LinkText); }
 .panel,.metric { background: var(--vscode-editorWidget-background, Canvas); border: 1px solid var(--vscode-widget-border, currentColor); border-radius: 8px; padding: 14px; }
 .metric strong { display: block; font-size: 1.3rem; margin: 4px 0; }
 .metric span { color: var(--vscode-descriptionForeground, GrayText); }
-.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-.flow section { border-left: 3px solid var(--vscode-charts-blue, #3b82f6); padding: 8px 12px; background: var(--vscode-editorWidget-background, Canvas); }
+pre.formula { line-height: 1.55; font-size: 0.9rem; border-left: 3px solid var(--vscode-charts-blue, #3b82f6); }
 .formula { overflow-x: auto; padding: 10px 14px; border-radius: 6px; background: var(--vscode-editorWidget-background, Canvas); font-family: var(--vscode-editor-font-family, monospace); }
 .chart { overflow-x: auto; padding: 12px; }
 svg { display: block; width: min(100%, 900px); min-width: 740px; height: auto; }
@@ -44,35 +43,215 @@ code { font-family: var(--vscode-editor-font-family, monospace); }
 <body>
 <main class="report">
 <header>
-<div class="eyebrow">Paired simulation study | seeds 11-20</div>
-<h1>When does an overtake actually help?</h1>
-<p class="muted">A 10-seed randomized departure-delay experiment using a compact five-train slice of the repository's synthetic 30-minute timetable. Both Beam runs receive identical delays per seed; the only intended comparison is permission to use the existing Seobinggo (SB) passing siding.</p>
+<div class="eyebrow">Weekday timetable · 07:00–10:00 · Seeds 11–20</div>
+<h1>How much delay does a second passing track save?</h1>
+<p>We ran the same 25 morning departures under three Beam Search policies for each seed. Each train received the same initial delay across the three policies.</p>
 </header>
-<nav aria-label="Report sections"><a href="#benchmarks">Benchmarks</a><a href="#algorithm">Algorithm</a><a href="#seed-results">Per-seed results</a><a href="#method">Method and limits</a></nav>
+<nav aria-label="Report sections"><a href="#benchmarks">Overview</a><a href="#train-types">Train types</a><a href="#seed-results">Seeds</a><a href="#algorithm">Algorithm</a><a href="#method">Method</a><a href="#conclusion">Conclusion</a></nav>
 <section id="benchmarks">
-<h2>At a glance</h2>
+<h2>Mean arrival lateness per train</h2>
 <div class="metric-grid">
-<div class="metric"><span>Weighted schedule-deviation score</span><strong>54,977 to 33,762</strong><span>38.6% lower on average across all paired runs</span></div>
-<div class="metric"><span>Summed positive arrival lateness</span><strong>216.0 s to 127.8 s</strong><span>40.8% lower; 88.2 fewer late-seconds per five trains</span></div>
-<div class="metric"><span>Overtaking decisions</span><strong>4 / 10 cases</strong><span>Six other cases retained the no-overtake plan</span></div>
-<div class="metric"><span>Safety and completion</span><strong>0 violations</strong><span>All 20 Beam runs completed every train</span></div>
+<div class="metric"><span>No passing</span><strong>17.28 s</strong><span>Reference policy</span></div>
+<div class="metric"><span>Seobinggo only</span><strong>15.76 s</strong><span>1.51 s saved per train</span></div>
+<div class="metric"><span>Seobinggo + Wangsimni</span><strong>12.20 s</strong><span>3.57 s more saved per train</span></div>
 </div>
-<p class="muted">The weighted score is an objective value, not seconds. Its reduction was 38.6% comparing mean scores (the mean of per-seed percentage gains is 37.3%). Arrival lateness is the more intuitive time-based benchmark.</p>
+<p class="callout">Wangsimni is modeled as a separate passing track for through trains. Its exit shares the existing main-line junction. The Suin–Bundang branch and turnbacks keep their own routes. This is a simulation assumption about capacity.</p>
 </section>
-<section id="algorithm">
-<h2>What the scheduler does</h2>
-<div class="flow">
-<section><h3>1 | Detect a real constraint</h3><p>A running follower is held by a leader; the leader has not passed the SB siding switch and is scheduled to stop at SB.</p></section>
-<section><h3>2 | Add one route candidate</h3><p>Try routing that leader through the existing siding and estimate the extra dwell needed for the follower to clear it.</p></section>
-<section><h3>3 | Simulate both plans</h3><p>Run the candidate and current plan through safety checks with an extended horizon (up to 1,800 s) so the downstream effect is visible.</p></section>
-<section><h3>4 | Keep only a gain</h3><p>Choose the siding only if its weighted cost is strictly lower. Otherwise preserve the current schedule and route.</p></section>
-</div>
-<p>Priority rises quadratically with predicted positive lateness:</p>
-<div class="formula">effective_weight = base_weight * (1 + (max(0, predicted_arrival_lateness_s) / 60) ** 2)</div>
-<p class="muted">That weight scales the existing departure, arrival, station-time, and unfinished-wait costs. The track model has one physical passing siding (SB); this experiment adds no assumed siding locations.</p>
+<section id="train-types">
+<h2>Which trains benefited?</h2>
+<p>All times are means in seconds. Input is the sampled departure delay. The three policy columns show arrival lateness against the timetable, with early arrivals counted as zero. WS change compares both sidings with Seobinggo alone. Total change compares both with neither. Negative changes mean less delay.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Train type</th><th>Trains</th><th>Input</th><th>Neither</th><th>SB only</th><th>SB + WS</th><th>WS change</th><th>Total change</th></tr></thead><tbody>
+<tr><th scope="row">Gyeongui–Jungang</th><td>180</td><td>164.16</td><td>3.31</td><td>3.30</td><td>3.20</td><td>-0.11</td><td>-0.12</td></tr>
+<tr><th scope="row">ITX</th><td>20</td><td>156.26</td><td>0.54</td><td>0.54</td><td>0.54</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">ITX deadhead</th><td>10</td><td>169.44</td><td>4.64</td><td>4.64</td><td>2.73</td><td>-1.91</td><td>-1.91</td></tr>
+<tr><th scope="row">KTX</th><td>20</td><td>166.84</td><td>179.06</td><td>160.26</td><td>117.91</td><td>-42.35</td><td>-61.15</td></tr>
+<tr><th scope="row">Suin–Bundang</th><td>20</td><td>152.38</td><td>4.21</td><td>4.21</td><td>3.88</td><td>-0.33</td><td>-0.33</td></tr>
+<tr><th scope="row">All trains</th><td>250</td><td>163.01</td><td>17.28</td><td>15.76</td><td>12.20</td><td>-3.57</td><td>-5.08</td></tr>
+</tbody></table></div>
+<p class="muted">Counts include ten runs of each scheduled service per policy. No freight service departed in this window. ITX deadhead refers to a non-passenger movement.</p>
 </section>
 <section id="seed-results">
-<h2>Results by seed</h2>
+<h2>How much did the result vary by seed?</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Seed</th><th>Trains</th><th>Input</th><th>Neither</th><th>SB only</th><th>SB + WS</th><th>WS change</th><th>Total change</th></tr></thead><tbody>
+<tr><th scope="row">11</th><td>25</td><td>162.80</td><td>16.39</td><td>1.20</td><td>1.23</td><td>+0.03</td><td>-15.16</td></tr>
+<tr><th scope="row">12</th><td>25</td><td>171.89</td><td>15.23</td><td>15.23</td><td>11.56</td><td>-3.67</td><td>-3.67</td></tr>
+<tr><th scope="row">13</th><td>25</td><td>165.71</td><td>17.11</td><td>17.11</td><td>13.53</td><td>-3.59</td><td>-3.59</td></tr>
+<tr><th scope="row">14</th><td>25</td><td>163.20</td><td>16.38</td><td>16.38</td><td>11.35</td><td>-5.03</td><td>-5.03</td></tr>
+<tr><th scope="row">15</th><td>25</td><td>161.78</td><td>17.11</td><td>17.11</td><td>13.13</td><td>-3.99</td><td>-3.99</td></tr>
+<tr><th scope="row">16</th><td>25</td><td>161.97</td><td>15.98</td><td>15.88</td><td>12.51</td><td>-3.37</td><td>-3.47</td></tr>
+<tr><th scope="row">17</th><td>25</td><td>156.27</td><td>14.06</td><td>14.22</td><td>10.62</td><td>-3.60</td><td>-3.44</td></tr>
+<tr><th scope="row">18</th><td>25</td><td>159.54</td><td>19.72</td><td>19.72</td><td>14.56</td><td>-5.16</td><td>-5.16</td></tr>
+<tr><th scope="row">19</th><td>25</td><td>163.57</td><td>22.97</td><td>22.97</td><td>18.02</td><td>-4.95</td><td>-4.95</td></tr>
+<tr><th scope="row">20</th><td>25</td><td>163.41</td><td>17.82</td><td>17.82</td><td>15.46</td><td>-2.36</td><td>-2.36</td></tr>
+</tbody></table></div>
+<p>Adding Wangsimni reduced mean lateness in nine of ten seeds. Seed 11 was the exception, with an increase of 0.03 seconds per train. The scheduler assigned the Wangsimni siding 15 times. A siding assignment does not guarantee a completed pass.</p>
+<details><summary>Show each train type by seed</summary>
+<h3>Seed 11</h3><div class="table-wrap"><table><thead><tr><th scope="col">Train type</th><th>Trains</th><th>Input</th><th>Neither</th><th>SB only</th><th>SB + WS</th><th>WS change</th><th>Total change</th></tr></thead><tbody>
+<tr><th scope="row">Gyeongui–Jungang</th><td>18</td><td>167.48</td><td>1.62</td><td>1.42</td><td>1.46</td><td>+0.04</td><td>-0.17</td></tr>
+<tr><th scope="row">ITX</th><td>2</td><td>174.54</td><td>0.35</td><td>0.35</td><td>0.35</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">ITX deadhead</th><td>1</td><td>150.40</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">KTX</th><td>2</td><td>136.17</td><td>189.85</td><td>1.85</td><td>1.85</td><td>0.00</td><td>-188.00</td></tr>
+<tr><th scope="row">Suin–Bundang</th><td>2</td><td>141.73</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">All trains</th><td>25</td><td>162.80</td><td>16.39</td><td>1.20</td><td>1.23</td><td>+0.03</td><td>-15.16</td></tr>
+</tbody></table></div><h3>Seed 12</h3><div class="table-wrap"><table><thead><tr><th scope="col">Train type</th><th>Trains</th><th>Input</th><th>Neither</th><th>SB only</th><th>SB + WS</th><th>WS change</th><th>Total change</th></tr></thead><tbody>
+<tr><th scope="row">Gyeongui–Jungang</th><td>18</td><td>169.58</td><td>0.75</td><td>0.75</td><td>0.77</td><td>+0.02</td><td>+0.02</td></tr>
+<tr><th scope="row">ITX</th><td>2</td><td>219.70</td><td>0.30</td><td>0.30</td><td>0.30</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">ITX deadhead</th><td>1</td><td>164.79</td><td>0.30</td><td>0.30</td><td>0.30</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">KTX</th><td>2</td><td>151.91</td><td>174.80</td><td>174.80</td><td>128.80</td><td>-46.00</td><td>-46.00</td></tr>
+<tr><th scope="row">Suin–Bundang</th><td>2</td><td>168.38</td><td>8.30</td><td>8.30</td><td>8.30</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">All trains</th><td>25</td><td>171.89</td><td>15.23</td><td>15.23</td><td>11.56</td><td>-3.67</td><td>-3.67</td></tr>
+</tbody></table></div><h3>Seed 13</h3><div class="table-wrap"><table><thead><tr><th scope="col">Train type</th><th>Trains</th><th>Input</th><th>Neither</th><th>SB only</th><th>SB + WS</th><th>WS change</th><th>Total change</th></tr></thead><tbody>
+<tr><th scope="row">Gyeongui–Jungang</th><td>18</td><td>166.21</td><td>3.88</td><td>3.88</td><td>3.79</td><td>-0.09</td><td>-0.09</td></tr>
+<tr><th scope="row">ITX</th><td>2</td><td>151.89</td><td>0.33</td><td>0.33</td><td>0.33</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">ITX deadhead</th><td>1</td><td>185.74</td><td>1.66</td><td>1.66</td><td>1.66</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">KTX</th><td>2</td><td>154.18</td><td>173.16</td><td>173.16</td><td>129.16</td><td>-44.00</td><td>-44.00</td></tr>
+<tr><th scope="row">Suin–Bundang</th><td>2</td><td>176.53</td><td>4.66</td><td>4.66</td><td>4.66</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">All trains</th><td>25</td><td>165.71</td><td>17.11</td><td>17.11</td><td>13.53</td><td>-3.59</td><td>-3.59</td></tr>
+</tbody></table></div><h3>Seed 14</h3><div class="table-wrap"><table><thead><tr><th scope="col">Train type</th><th>Trains</th><th>Input</th><th>Neither</th><th>SB only</th><th>SB + WS</th><th>WS change</th><th>Total change</th></tr></thead><tbody>
+<tr><th scope="row">Gyeongui–Jungang</th><td>18</td><td>163.07</td><td>3.53</td><td>3.53</td><td>1.70</td><td>-1.83</td><td>-1.83</td></tr>
+<tr><th scope="row">ITX</th><td>2</td><td>129.42</td><td>0.30</td><td>0.30</td><td>0.30</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">ITX deadhead</th><td>1</td><td>185.00</td><td>0.00</td><td>0.00</td><td>2.30</td><td>+2.30</td><td>+2.30</td></tr>
+<tr><th scope="row">KTX</th><td>2</td><td>213.03</td><td>172.65</td><td>172.65</td><td>125.15</td><td>-47.50</td><td>-47.50</td></tr>
+<tr><th scope="row">Suin–Bundang</th><td>2</td><td>137.44</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">All trains</th><td>25</td><td>163.20</td><td>16.38</td><td>16.38</td><td>11.35</td><td>-5.03</td><td>-5.03</td></tr>
+</tbody></table></div><h3>Seed 15</h3><div class="table-wrap"><table><thead><tr><th scope="col">Train type</th><th>Trains</th><th>Input</th><th>Neither</th><th>SB only</th><th>SB + WS</th><th>WS change</th><th>Total change</th></tr></thead><tbody>
+<tr><th scope="row">Gyeongui–Jungang</th><td>18</td><td>168.61</td><td>1.88</td><td>1.88</td><td>1.90</td><td>+0.02</td><td>+0.02</td></tr>
+<tr><th scope="row">ITX</th><td>2</td><td>156.28</td><td>0.17</td><td>0.17</td><td>0.17</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">ITX deadhead</th><td>1</td><td>165.50</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">KTX</th><td>2</td><td>84.41</td><td>182.67</td><td>182.67</td><td>132.67</td><td>-50.00</td><td>-50.00</td></tr>
+<tr><th scope="row">Suin–Bundang</th><td>2</td><td>181.33</td><td>14.17</td><td>14.17</td><td>14.17</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">All trains</th><td>25</td><td>161.78</td><td>17.11</td><td>17.11</td><td>13.13</td><td>-3.99</td><td>-3.99</td></tr>
+</tbody></table></div><h3>Seed 16</h3><div class="table-wrap"><table><thead><tr><th scope="col">Train type</th><th>Trains</th><th>Input</th><th>Neither</th><th>SB only</th><th>SB + WS</th><th>WS change</th><th>Total change</th></tr></thead><tbody>
+<tr><th scope="row">Gyeongui–Jungang</th><td>18</td><td>161.43</td><td>0.72</td><td>0.58</td><td>0.74</td><td>+0.16</td><td>+0.02</td></tr>
+<tr><th scope="row">ITX</th><td>2</td><td>145.32</td><td>0.43</td><td>0.43</td><td>0.43</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">ITX deadhead</th><td>1</td><td>142.70</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">KTX</th><td>2</td><td>196.01</td><td>181.93</td><td>181.93</td><td>138.43</td><td>-43.50</td><td>-43.50</td></tr>
+<tr><th scope="row">Suin–Bundang</th><td>2</td><td>159.08</td><td>10.86</td><td>10.86</td><td>10.86</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">All trains</th><td>25</td><td>161.97</td><td>15.98</td><td>15.88</td><td>12.51</td><td>-3.37</td><td>-3.47</td></tr>
+</tbody></table></div><h3>Seed 17</h3><div class="table-wrap"><table><thead><tr><th scope="col">Train type</th><th>Trains</th><th>Input</th><th>Neither</th><th>SB only</th><th>SB + WS</th><th>WS change</th><th>Total change</th></tr></thead><tbody>
+<tr><th scope="row">Gyeongui–Jungang</th><td>18</td><td>154.15</td><td>0.10</td><td>0.32</td><td>0.39</td><td>+0.06</td><td>+0.28</td></tr>
+<tr><th scope="row">ITX</th><td>2</td><td>123.25</td><td>2.12</td><td>2.12</td><td>2.12</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">ITX deadhead</th><td>1</td><td>150.15</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">KTX</th><td>2</td><td>197.30</td><td>172.62</td><td>172.62</td><td>127.12</td><td>-45.50</td><td>-45.50</td></tr>
+<tr><th scope="row">Suin–Bundang</th><td>2</td><td>170.38</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">All trains</th><td>25</td><td>156.27</td><td>14.06</td><td>14.22</td><td>10.62</td><td>-3.60</td><td>-3.44</td></tr>
+</tbody></table></div><h3>Seed 18</h3><div class="table-wrap"><table><thead><tr><th scope="col">Train type</th><th>Trains</th><th>Input</th><th>Neither</th><th>SB only</th><th>SB + WS</th><th>WS change</th><th>Total change</th></tr></thead><tbody>
+<tr><th scope="row">Gyeongui–Jungang</th><td>18</td><td>158.01</td><td>5.42</td><td>5.42</td><td>5.37</td><td>-0.05</td><td>-0.05</td></tr>
+<tr><th scope="row">ITX</th><td>2</td><td>135.06</td><td>0.05</td><td>0.05</td><td>0.05</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">ITX deadhead</th><td>1</td><td>203.80</td><td>33.05</td><td>33.05</td><td>23.05</td><td>-10.00</td><td>-10.00</td></tr>
+<tr><th scope="row">KTX</th><td>2</td><td>185.24</td><td>181.03</td><td>181.03</td><td>122.03</td><td>-59.00</td><td>-59.00</td></tr>
+<tr><th scope="row">Suin–Bundang</th><td>2</td><td>149.97</td><td>0.05</td><td>0.05</td><td>0.05</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">All trains</th><td>25</td><td>159.54</td><td>19.72</td><td>19.72</td><td>14.56</td><td>-5.16</td><td>-5.16</td></tr>
+</tbody></table></div><h3>Seed 19</h3><div class="table-wrap"><table><thead><tr><th scope="col">Train type</th><th>Trains</th><th>Input</th><th>Neither</th><th>SB only</th><th>SB + WS</th><th>WS change</th><th>Total change</th></tr></thead><tbody>
+<tr><th scope="row">Gyeongui–Jungang</th><td>18</td><td>165.60</td><td>9.86</td><td>9.86</td><td>8.80</td><td>-1.06</td><td>-1.06</td></tr>
+<tr><th scope="row">ITX</th><td>2</td><td>189.36</td><td>0.68</td><td>0.68</td><td>0.68</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">ITX deadhead</th><td>1</td><td>172.20</td><td>10.68</td><td>10.68</td><td>0.00</td><td>-10.68</td><td>-10.68</td></tr>
+<tr><th scope="row">KTX</th><td>2</td><td>179.59</td><td>188.68</td><td>188.68</td><td>144.68</td><td>-44.00</td><td>-44.00</td></tr>
+<tr><th scope="row">Suin–Bundang</th><td>2</td><td>99.13</td><td>3.68</td><td>3.68</td><td>0.68</td><td>-3.00</td><td>-3.00</td></tr>
+<tr><th scope="row">All trains</th><td>25</td><td>163.57</td><td>22.97</td><td>22.97</td><td>18.02</td><td>-4.95</td><td>-4.95</td></tr>
+</tbody></table></div><h3>Seed 20</h3><div class="table-wrap"><table><thead><tr><th scope="col">Train type</th><th>Trains</th><th>Input</th><th>Neither</th><th>SB only</th><th>SB + WS</th><th>WS change</th><th>Total change</th></tr></thead><tbody>
+<tr><th scope="row">Gyeongui–Jungang</th><td>18</td><td>167.47</td><td>5.36</td><td>5.36</td><td>7.05</td><td>+1.69</td><td>+1.69</td></tr>
+<tr><th scope="row">ITX</th><td>2</td><td>137.83</td><td>0.68</td><td>0.68</td><td>0.68</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">ITX deadhead</th><td>1</td><td>174.11</td><td>0.68</td><td>0.68</td><td>0.00</td><td>-0.68</td><td>-0.68</td></tr>
+<tr><th scope="row">KTX</th><td>2</td><td>170.56</td><td>173.18</td><td>173.18</td><td>129.18</td><td>-44.00</td><td>-44.00</td></tr>
+<tr><th scope="row">Suin–Bundang</th><td>2</td><td>139.87</td><td>0.34</td><td>0.34</td><td>0.00</td><td>-0.34</td><td>-0.34</td></tr>
+<tr><th scope="row">All trains</th><td>25</td><td>163.41</td><td>17.82</td><td>17.82</td><td>15.46</td><td>-2.36</td><td>-2.36</td></tr>
+</tbody></table></div>
+</details>
+<p><a href="morning_by_type.csv" download>Download means by train type and seed</a> · <a href="morning_trains.csv" download>Download all 750 train records</a></p>
+</section>
+<section id="algorithm">
+<h2>How the scheduler chooses a plan</h2>
+<p>At each replanning event, Beam Search chooses the departure order, entry times and speed policies. The scheduler then checks whether a pass at Seobinggo (SB) or Wangsimni (WS) would improve that plan. Both steps simulate copies of the same starting state.</p>
+<h3 id="beam-search">1. Beam Search</h3>
+<p>Beam Search tries different departure orders, gates and speeds. After each choice, it keeps the <var>B</var> lowest-cost feasible plans. This study keeps two. A gate is the earliest time a train may enter the main line. A committed train keeps its gate and takes priority over other departures.</p>
+<pre class="formula" tabindex="0" aria-label="Beam Search pseudocode"><code>PRUNE(plans):
+    Remove duplicate plans
+    Simulate each distinct plan over the normal horizon
+    Discard unsafe plans and non-finite scores
+    Return the B plans with the lowest total cost across the scope
+
+BEAM_SEARCH(current):
+    scope ← unfinished trains already present or due within the horizon
+    future ← trains in scope that have not entered the main line
+    Score current over the normal horizon
+    beam ← [current]
+
+    For each departure slot in future (run once even if future is empty):
+        If future is not empty:
+            candidates ← []
+            For each plan in beam:
+                For each eligible train at this slot:
+                    base ← max(now, train.ready)
+                    gates ← {base + offset for each configured delay offset}
+                    Add max(base, plan.gate[train]) to gates
+                    If train is committed: gates ← {plan.gate[train]}
+                    For each gate in gates:
+                        p ← copy of plan with train moved to this slot
+                        p.gate[train] ← gate
+                        Append p to candidates
+            beam ← PRUNE(candidates)
+
+        trains ← main-line trains still en route, front to back
+        Append distinct departures selected for this slot across the beam, if any
+        For each train in trains:
+            Expand every plan with timetable, recover, follow and base modes for train
+            beam ← PRUNE(expanded plans)
+        If beam is empty: break
+
+    best ← lowest-cost feasible plan among beam and current
+    If none is feasible: report failure
+    If current is feasible and current.cost ≤ best.cost + 0.000001:
+        best ← current
+    Return CHECK_PASS(best, scope)</code></pre>
+<p class="muted">When reordering is enabled, only the first remaining train on each approach within the reorder window can move ahead. Trains on the same approach keep their timetable order.</p>
+<h3 id="overtaking">2. Overtaking at Seobinggo and Wangsimni</h3>
+<p>When one train blocks another, the scheduler tests each reachable siding where the leader is due to stop. The leader can wait off the main line while the follower passes. The scheduler compares each option with keeping the current route and chooses at most one change per search.</p>
+<pre class="formula" tabindex="0" aria-label="Overtaking decision pseudocode"><code>CHECK_PASS(best, scope):
+    If overtaking is disabled: return best
+    candidates ← []
+    For each active follower currently blocked by a train:
+        leader ← train blocking the follower
+        Skip if leader is missing, outside scope, pending or finished
+        Skip if the trains use different merge points
+        For each enabled siding at SB or WS:
+            Skip if leader has no scheduled stop here or already uses this siding
+            Skip unless both routes use this station's main track
+            Skip if leader has reached the entry switch
+
+            clear ← station position on follower's route + lengths of both trains
+            Skip if follower has already reached clear
+            arrival ← minimum time for leader to reach station at recovery limit
+            passage ← minimum time for follower to reach clear at its speed limit
+            wait ← clamp(passage − arrival, 0, configured wait cap)
+            p ← copy of best with leader routed through this siding
+            p.extra_wait[leader, station] ← wait
+            Append p to candidates
+
+    If candidates is empty: return best
+    horizon ← max(normal horizon, overtaking horizon)
+    baseline ← simulate best over horizon
+    Simulate each candidate over horizon using the same scope
+    pass ← lowest-cost safe candidate with a finite score
+    If no such candidate exists: return best
+    If baseline is unsafe or pass.cost + 0.000001 &lt; baseline.cost:
+        return pass
+    Return best</code></pre>
+<h3>How predicted lateness affects cost</h3>
+<p>Priority rises quadratically with predicted positive lateness.</p>
+<div class="formula">effective_weight = base_weight * (1 + (max(0, predicted_arrival_lateness_s) / 60) ** 2)</div>
+<p class="muted">That weight scales the existing departure, arrival, station-time, and unfinished-wait costs. A tie keeps the existing route. The score includes more than arrival delay, so a lower predicted score can still leave some trains later.</p>
+</section>
+
+<section id="method">
+<h2>Method and limits</h2>
+<p>We selected scheduled departures from 07:00 inclusive to 10:00 exclusive in <code>examples/real_weekday_dn.csv</code>. All selected trains ran to completion, including arrivals after 10:00. The simulation starts without trains from before 07:00. All 30 runs completed with zero simulated safety violations.</p>
+<p>Each seed draws departure delays from a Gaussian distribution with mean 161.4 s and standard deviation 31.9 s, restricted to 0–1,800 s. These are simulated delays. The study uses a 100 s search horizon, a 1,800 s passing comparison and the planning settings in <a href="experiment_config.json">experiment_config.json</a>. Both observed corrections are off.</p>
+<p>Run <code>python -m tools.morning_study</code> from the repository root to regenerate both CSV files. The report summarizes the saved run.</p>
+<details><summary>Earlier study for reference · five synthetic services</summary>
+<p>This archived comparison tested Seobinggo alone on a different timetable. Its scores are excluded from the morning results.</p>
+<section id="archive">
+<h2>Earlier five-train experiment</h2>
 <p>Each pair is normalized to its own "without overtaking" score (=100). Smaller "with overtaking" bars mean a lower weighted schedule-deviation score.</p>
 <div class="legend"><span><i class="swatch blue"></i>Without siding option (index 100)</span><span><i class="swatch green"></i>With siding option (relative index)</span></div>
 <div class="panel chart"><svg role="img" aria-labelledby="chart-title chart-desc" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg">
@@ -178,24 +357,14 @@ code { font-family: var(--vscode-editor-font-family, monospace); }
 </table>
 </div>
 </section>
-<section id="method">
-<h2>How to read this experiment</h2>
-<div class="panel">
-<ul>
-<li><strong>Test set:</strong> train IDs G00, G01, K00, G02, G03 from <code>tests/data/route_sample_30min.csv</code>; 5 trains * 10 seeds = 50 sampled departure delays.</li>
-<li><strong>Delay sampling:</strong> Gaussian draws truncated to [0, 1,800] s; configured mean 161.4 s and SD 31.9 s. The realized 50-draw mean was 151.9 s (sample SD 31.9 s; range 76.5 to 209.8 s).</li>
-<li><strong>Paired controls:</strong> for each seed, an undelayed FCFS run provides a reference, then two Beam runs use the exact same train delays, with the SB option disabled or enabled.</li>
-<li><strong>Search settings:</strong> look-ahead 100 s, beam width 2, single worker, 30 s minimum and 60 s maximum update interval; overtake comparison horizon 1,800 s.</li>
-<li><strong>Delay beyond direct input:</strong> calculated per train as max(0, arrival shift vs. normal - injected departure delay). It was 0 s in both variants across this sample. Since every train was directly delayed, this is a residual indicator, not a causal measure of propagation to unaffected trains.</li>
-<li><strong>Interpretation:</strong> overtaking was beneficial in four seeds and the scheduler did not choose it in six. Those six were neutral because the existing plan was retained. Across this compact sample, summed arrival lateness fell by 88.2 s per scenario on average; do not generalize this small synthetic slice to a full operating day.</li>
-</ul>
-</div>
-<h2>Reproduce the experiment</h2>
-<p>Inputs and seed outputs are saved alongside this report. For a fresh run, use:</p>
-<div class="formula">python simulate.py random-departure-compare --timetable runs/random_departure_study/timetable.csv --config runs/random_departure_study/experiment_config.json --seeds 11 12 13 14 15 16 17 18 19 20 --workers 1 --out runs/random_departure_reproduction</div>
-<p class="muted">Run time depends on CPU and search settings. This paired test intentionally uses a five-train slice to keep the multi-seed sweep tractable.</p>
+</details>
 </section>
-<footer class="muted"><p>Generated from the saved simulation outputs. Calibration caveat: the default Gaussian parameters come from documented day-level mean delays because raw train-by-train observed departure-delay samples are not present in the repository.</p></footer>
+<section id="conclusion">
+<h2>Conclusion</h2>
+<p>Across these ten morning scenarios, allowing both sidings reduced average arrival lateness by 5.08 seconds per train (29.4%) compared with no passing. Wangsimni accounted for 3.57 seconds of that reduction compared with Seobinggo alone.</p>
+<p>KTX accounted for 95% of the additional seconds saved by enabling Wangsimni. Its mean lateness fell from 160.26 to 117.91 seconds when Wangsimni became available. A second passing opportunity lets a faster train get ahead even after the leader has passed Seobinggo. The sample covers only two scheduled KTX services per morning, so the result may differ on other timetables.</p>
+<p>Passenger ITX lateness was unchanged. ITX deadhead, Suin–Bundang and Gyeongui–Jungang services saved an average of 1.91, 0.33 and 0.11 seconds respectively when Wangsimni was added. Some local trains waited longer in individual runs, even though their average improved slightly.</p>
+</section>
 </main>
 </body>
 </html>
