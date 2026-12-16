@@ -171,10 +171,7 @@ class World:
               if getattr(service, k, None) is None}
     if "stops" in values:
       values["stops"] = tuple(values["stops"])
-    resolved = replace(service, **values)
-    if not self.config.allow_overtake:
-      resolved = replace(resolved, loop=False, loop_wait_s=0.0, yield_to=())
-    return resolved
+    return replace(service, **values)
 
   def make_path(self, s):
     t = self.track
@@ -229,10 +226,11 @@ class World:
     result.prediction = True
     return result
 
-  def set_overtake_route(self, ident, enabled, wait_s=0.0):
+  def set_overtake_route(self, ident, enabled, wait_s=0.0, yield_to=()):
+    # 운행 중 서빙고 대피선 사용 여부를 바꾼다. yield_to의 열차가 서빙고를 지날 때까지 대피선에서 기다린다.
     train = self.trains[ident]
     service = replace(train.service, loop=enabled, loop_wait_s=wait_s if enabled else 0.0,
-                      yield_to=() if not enabled else train.service.yield_to)
+                      yield_to=() if not enabled else (*train.service.yield_to, *yield_to))
     train.service = service
     self.paths[ident] = self.make_path(service)
 
@@ -645,10 +643,26 @@ class World:
     dx, speed = motion(train.v, upper, c.dt_s, a, b)
     return train.x + dx, speed
 
+  def locked_routes(self):
+    # 접근 쇄정: 지난 단계에 예약한 구간 중 그 열차가 이제 제동해도 앞에 설 수 없는 구간은 계속 그 열차 것이다.
+    # 없으면 앞에 서 있던 열차(서빙고 대피선 등)가 먼저 계산되어, 달려오는 열차가 이미 잡은 분기기를 빼앗는다.
+    c, locked = self.config, {}
+    for key, ident in self.reserved.items():
+      train = self.trains[ident]
+      path = self.paths[ident]
+      # 서 있는 열차는 언제든 설 수 있으니 잠그지 않는다(대피선에 선 열차가 출구 분기기를 계속 막지 않게).
+      if train.state == "DONE" or train.v < EPS or key not in path.ids:
+        continue
+      start = path.route.starts[path.route.ids.index(key)] - path.offset
+      reach = stop_distance(train.v, train.service.vehicle.braking_mps2, c.reaction_s + c.dt_s, c.safety_margin_m)
+      if start < train.x + reach:
+        locked[key] = ident
+    return locked
+
   def advance(self):
     c = self.config
     self.settled = False
-    self.reserved = dict(self.occupied)
+    self.reserved = {**self.locked_routes(), **self.occupied}
     self.claim_merge()
     active = self.active()
     proposals = {}

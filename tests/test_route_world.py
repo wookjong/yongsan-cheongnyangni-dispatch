@@ -492,6 +492,23 @@ class SearchTests(unittest.TestCase):
     self.assertTrue(candidates[0].loops["G"])
     self.assertIsNone(scheduler.predict(world, candidates[0], set(world.trains))[1])
 
+  def test_freight_gets_long_departure_candidates(self):
+    # Beam은 화물에 0~15분 출발 후보를, 다른 열차에는 0~20초(5초 간격) 후보를 준다.
+    seen = {}
+    for kind in ("FREIGHT", "GYEONGUI"):
+      world = World([service("F", kind, dep=100)], SMALL_BEAM)
+      world.prepare()
+      scheduler = Scheduler(world.config)
+      original = scheduler.prune
+
+      def record(candidates, *args, kind=kind, original=original):
+        seen.setdefault(kind, set()).update(round(p.gates["F"] - 100) for p in candidates)
+        return original(candidates, *args)
+      scheduler.prune = record
+      scheduler.search(world, ["TEST"])
+    self.assertTrue(set(SMALL_BEAM.freight_departure_offsets_s) <= seen["FREIGHT"])
+    self.assertEqual(max(seen["GYEONGUI"]), SMALL_BEAM.departure_window_s)
+
   def test_quadratic_time_weight_increases_with_lateness(self):
     self.assertEqual(effective_weight(2, 0, 60), 2)
     self.assertEqual(effective_weight(2, 60, 60), 4)
@@ -548,6 +565,21 @@ class SearchTests(unittest.TestCase):
         if h["incumbent_cost"] is not None:
           self.assertLessEqual(h["cost"], h["incumbent_cost"] + 1e-5)
       self.assertTrue((Path(folder) / "search.jsonl").exists())
+
+  def test_fcfs_rule_overtake(self):
+    # FCFS도 규칙으로 추월한다: 우선순위가 높은 KTX가 경의중앙 뒤에 막히면 경의중앙을 서빙고 대피선에 세운다.
+    services = [service("G", dep=100), service("K", "KTX", dep=220, slack=-200)]
+    for allow in (True, False):
+      with tempfile.TemporaryDirectory() as folder:
+        world, scheduler, totals = run(services, replace(CONFIG, allow_overtake=allow), [], folder, "fcfs", "quiet")
+      self.assertEqual(totals["safety_violations"], 0)
+      self.assertEqual(any(d["kind"] == "overtake" for d in scheduler.deviations), allow)
+      self.assertEqual(world.trains["K"].arrived < world.trains["G"].arrived, allow)
+
+  def test_timetable_loop_kept_without_overtake(self):
+    # allow_overtake를 꺼도 시간표에 있는 서빙고 대피(sb_loop)는 그대로 지킨다.
+    world = World([service("G", loop=True)], replace(CONFIG, allow_overtake=False))
+    self.assertTrue(world.trains["G"].service.loop)
 
   def test_beam_selects_beneficial_dynamic_overtake(self):
     services = [service("G", dep=100), service("K", "KTX", dep=220, slack=-200)]

@@ -47,6 +47,9 @@ class Config:
   workers: int = 4 #Beam 후보를 동시에 평가할 프로세스 수(1이면 직렬, 결과는 같다)
   departure_step_s: int = 5
   departure_window_s: int = 20
+  #화물은 우선순위가 가장 낮아 실제로는 몇 분씩 늦게 보내기도 한다. Beam은 화물에 따로 긴 출발 후보를 준다.
+  freight_departure_offsets_s: tuple = (0, 60, 180, 300, 600, 900)  #화물 출발 후보(초 뒤). 많으면 탐색이 크게 느려진다
+  freight_departure_window_s: int = 900  #화물 순서 변경 범위와 예측 시간 연장
   reorder_window_s: float = 120.0
   allow_reorder: bool = True
   max_update_s: float = 30.0
@@ -57,7 +60,7 @@ class Config:
   arrival_weight: float = 1.0
   station_weight: float = 1.0  # 역별 시간표 시각(times) 편차 가중치. 역마다 |실제-예정|에 곱한다
   quadratic_weight_scale_s: float = 60.0  #늦을수록 가중치를 키운다: w(1 + (지연/60 s)^2)
-  allow_overtake: bool = True  #Beam이 서빙고 대피선 추월 후보를 만든다
+  allow_overtake: bool = True  #운행 중 서빙고 대피선 추월(FCFS는 우선순위 규칙, Beam은 예측으로 판단). 시간표의 대피는 늘 지킨다
   overtake_wait_cap_s: float = 1800.0  #대피선 추가 대기 상한
   overtake_lookahead_s: float = 1800.0  #추월 후보를 비교하는 긴 예측 시간
   random_departure_mean_s: float = 161.4  #random-departure-compare의 출발 지연 분포(절단 정규분포)
@@ -97,16 +100,18 @@ class Config:
       if getattr(self, name) <= 0:
         raise ValueError(f"{name} must be positive")
     for name in ("reaction_s", "safety_margin_m",
-                 "departure_window_s", "reorder_window_s", "min_update_s", "schedule_margin_s", "delay_trigger_s",
+                 "departure_window_s", "freight_departure_window_s", "reorder_window_s", "min_update_s", "schedule_margin_s", "delay_trigger_s",
                  "entry_weight", "arrival_weight", "station_weight",
                  "unfinished_wait_weight", "random_departure_mean_s", "random_departure_std_s"):
       if getattr(self, name) < 0:
         raise ValueError(f"{name} must be nonnegative")
-    for name in ("beam_width", "departure_step_s", "departure_window_s", "workers"):
+    for name in ("beam_width", "departure_step_s", "departure_window_s", "workers", "freight_departure_window_s"):
       if not isinstance(getattr(self, name), int):
         raise ValueError(f"{name} must be an integer")
     if self.random_departure_mean_s > self.random_departure_max_s:
       raise ValueError("random_departure_mean_s must not exceed random_departure_max_s")
+    if any(not 0 <= x <= self.freight_departure_window_s for x in self.freight_departure_offsets_s):
+      raise ValueError("freight_departure_offsets_s must be within 0..freight_departure_window_s")
     if self.dt_s > 1 or self.min_update_s > self.max_update_s:
       raise ValueError("dt_s must be <= 1; min_update_s <= max_update_s")
     if not 0 < self.recovery_speed_kmh <= self.line_speed_kmh:

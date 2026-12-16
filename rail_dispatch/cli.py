@@ -265,6 +265,8 @@ def parser():
   result.add_argument("--speed", type=float, default=0, help="simulation seconds / real second; 0=fastest")
   result.add_argument("--seed", type=int, default=42)
   result.add_argument("--count", type=int, default=3)
+  result.add_argument("--overtake", choices=("on", "off"), default=None,
+                      help="운행 중 서빙고 대피선 추월(FCFS는 규칙, Beam은 예측). 기본: 설정값(on)")
   result.add_argument("--workers", type=int, default=None, help="Beam 후보를 동시에 평가할 프로세스 수(기본: 설정값 4)")
   result.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5], help="random-compare에서 반복할 seed 목록")
   return result
@@ -277,6 +279,8 @@ def main():
     if args.workers is not None:
       config = replace(config, workers=args.workers)
       config.validate()
+    if args.overtake is not None:
+      config = replace(config, allow_overtake=args.overtake == "on")
     services = load_timetable(args.timetable, vehicles, config)
     if args.speed < 0 or args.speed != args.speed or args.speed == float("inf"):
       raise ValueError("speed must be finite and nonnegative")

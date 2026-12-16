@@ -12,8 +12,8 @@ POOL = None  # 병렬 평가용 프로세스 묶음(처음 쓸 때 만들고 계
 
 def predict_task(args):
   # 다른 프로세스에서 후보 하나를 예측한다. 결과는 직렬 평가와 같다.
-  config, world, plan, scope = args
-  return Scheduler(config).predict(world, plan, scope)
+  config, world, plan, scope, horizon = args
+  return Scheduler(config).predict(world, plan, scope, horizon)
 
 
 @dataclass
@@ -72,11 +72,20 @@ class Scheduler:
     self.deviations = []
     self.last_deviation_keys = set()
 
+  def lookahead(self, world):
+    # 예측 시간(초)이다. 기본은 lookahead_s이고, 곧 출발할 화물이 있으면 화물 출발 후보 범위만큼 늘린다.
+    # 화물을 몇 분 늦추는 후보는 그 뒤에 막히는 열차까지 봐야 공정하게 비교된다(짧은 창이면 화물을 계속 미룬다).
+    c = self.config
+    end = world.t + c.lookahead_s
+    freight = any(t.service.kind == "FREIGHT" and t.entered is None and t.service.departure <= end
+                  for t in world.trains.values())
+    return c.lookahead_s + (c.freight_departure_window_s if freight else 0)
+
   def scope(self, world):
     # 예측 대상은 이미 등장한 미완료 열차와 Look-ahead 안에 예정 출발하는 열차다.
     # 지연되어 출발 준비가 늦어진 열차도 원래 예정시각이 창 안이면 평가에서 제외하지 않는다.
     # 이 집합은 비용 평가 대상이며, 개별 후보에서는 복제한 전체 World를 시뮬레이션한다.
-    end = world.t + self.config.lookahead_s
+    end = world.t + self.lookahead(world)
     return {t.id for t in world.trains.values() if t.state != "DONE" and
             (t.state != "PENDING" or t.service.departure <= end)}
 
@@ -84,6 +93,7 @@ class Scheduler:
     # FCFS는 규칙 기반 기본 정책이다. 재탐색 없이 시간표 순서를 지키고, 준비되면 바로 출발하며,
     # 모든 열차가 시간표 추종 속도(timetable)로 달린다. 지연이 생기면 그 속도 정책이 최고속도까지 올린다.
     if self.policy != "beam":
+      self.rule_overtake(world)
       return []
     # 모두 도착한 뒤 출구 자원만 반환 중이라면 배차를 바꿀 대상이 없어 탐색하지 않는다.
     if all(t.arrived is not None for t in world.trains.values()):
@@ -226,7 +236,7 @@ class Scheduler:
     # 실제 운행 상태를 건드리지 않는 복제본이다. 아직 발생하지 않은 운행 중 장애는
     # clone()의 prediction 플래그에 의해 예측에 노출되지 않는다.
     self.apply(future, plan)
-    end = world.t + (self.config.lookahead_s if horizon_s is None else horizon_s)
+    end = world.t + (self.lookahead(world) if horizon_s is None else horizon_s)
     try:
       # 정한 예측시간이 지나거나 평가 대상이 모두 출구까지 통과하면 중단한다.
       # prepare/advance 내부에서 자원 예약·가감속·폐색 점유·안전 검사를 수행한다.
@@ -275,7 +285,7 @@ class Scheduler:
       global POOL
       POOL = POOL or ProcessPoolExecutor(self.config.workers)
       # scope는 목록으로 넘긴다. 다른 프로세스에서는 집합 순서가 달라져 cost()의 합이 끝자리에서 달라질 수 있다.
-      tasks = [(self.config, world, plan, list(scope)) for plan in todo]
+      tasks = [(self.config, world, plan, list(scope), self.lookahead(world)) for plan in todo]
       results = dict(zip((plan.key() for plan in todo), POOL.map(predict_task, tasks)))
     for key, plan in unique.items():
       self.evaluate(world, plan, scope, results.get(key))
@@ -301,6 +311,9 @@ class Scheduler:
     prefix = set(remaining[:depth])
     result, lanes = [], set()
     anchor = world.trains[first].service.departure
+    # 맨 앞이 화물이면 화물 출발 후보 범위 안의 다른 선로 열차를 먼저 보낼 수 있다.
+    freight = world.trains[first].service.kind == "FREIGHT"
+    window = self.config.freight_departure_window_s if freight else self.config.reorder_window_s
     for ident in remaining[depth:]:
       train = world.trains[ident]
       lane = train.service.lane
@@ -308,7 +321,7 @@ class Scheduler:
         continue
       # 서로 다른 접근 선로의 맨 앞 열차만 비교한다. 같은 선로의 후행 열차는 건너뛴다.
       lanes.add(lane)
-      if abs(train.service.departure - anchor) > self.config.reorder_window_s:
+      if abs(train.service.departure - anchor) > window:
         continue
       # 같은 선로의 원래 선행 열차가 모두 앞 단계에서 선택되어 있어야 한다.
       # 따라서 main 선로 내부나 suin 선로 내부의 순서는 바꿀 수 없다.
@@ -319,12 +332,37 @@ class Scheduler:
     return result or [first]
 
   def overtaking_candidates(self, world, plan, scope):
-    # 현재 실제 추종 제약을 받는 열차에 한해, 서빙고 대피선을 쓰는 계획을 추가한다.
-    # 열차가 대피선 진입 분기기를 지난 뒤에는 경로를 바꾸지 않는다.
+    # Beam: 추월할 수 있는 경우마다 앞 열차를 서빙고 대피선에 세우는 계획을 하나씩 만든다.
+    candidates = []
+    for _, leader_id, wait_s in self.overtakes(world, plan, scope):
+      candidate = plan.copy()
+      candidate.loops[leader_id] = True
+      candidate.loop_waits[leader_id] = wait_s
+      candidates.append(candidate)
+    return candidates
+
+  def rule_overtake(self, world):
+    # FCFS의 고정 규칙 추월이다(실제 관제의 운전정리 규칙에 해당한다).
+    # 우선순위(가중치)가 더 높은 열차가 앞 열차 때문에 막혔고, 앞 열차가 아직 서빙고 대피선 분기 전이면
+    # 앞 열차를 대피선에 세워 먼저 보낸다. 예측·탐색 없이 지금 상태만 보고 정한다.
+    plan = Plan(list(world.order), dict(world.gates), dict(world.modes),
+                loops={i: t.service.loop for i, t in world.trains.items()})
+    for follower, leader_id, _ in self.overtakes(world, plan, set(world.trains)):
+      leader = world.trains[leader_id]
+      if follower.service.weight <= leader.service.weight or leader.service.loop:
+        continue
+      # 시간표의 대피처럼 뒤 열차가 서빙고를 지날 때까지 대피선에서 기다린다.
+      world.set_overtake_route(leader_id, True, 0.0, (follower.id,))
+      self.deviations.append({"kind": "overtake", "train_id": leader_id, "time_s": world.t, "reasons": ["RULE"],
+                              "value": {"station": "SB", "enabled": True, "yield_to": follower.id}})
+
+  def overtakes(self, world, plan, scope):
+    # 추월할 수 있는 (뒤 열차, 앞 열차 id, 대피선 추가 대기) 목록이다.
+    # 뒤 열차가 실제로 막혀 있을 때만 보고, 앞 열차가 대피선 진입 분기기를 지난 뒤에는 경로를 바꾸지 않는다.
     if not self.config.allow_overtake or "SB" not in world.track["loops"]:
       return []
     loop = world.track["loops"]["SB"]
-    candidates = []
+    result = []
     for follower in world.active():
       leader_id = follower.blocking_train
       if not follower.blocked or leader_id not in scope or leader_id not in world.trains:
@@ -350,11 +388,8 @@ class Scheduler:
       follower_cap = min(self.config.line_speed_kmh, follower.service.vehicle.max_speed_kmh)
       follower_eta = world.minimum_time(follower, follower_cap, clear_x)
       wait_s = min(self.config.overtake_wait_cap_s, max(0.0, follower_eta - leader_eta))
-      candidate = plan.copy()
-      candidate.loops[leader_id] = True
-      candidate.loop_waits[leader_id] = wait_s
-      candidates.append(candidate)
-    return candidates
+      result.append((follower, leader_id, wait_s))
+    return result
 
   def search(self, world, reasons):
     # 한 번의 이벤트 기반 재탐색이다. 실제 시뮬레이션 시각은 탐색 중 진행하지 않는다.
@@ -388,9 +423,13 @@ class Scheduler:
             original = remaining[depth]
             train = world.trains[ident]
             base = max(train.ready, world.t)
-            # 기본 후보는 base+0, +5, +10, +15, +20초다. 설정에서 간격·범위를 바꾼다.
+            # 기본 후보는 base+0, +5, +10, +15, +20초다. 화물은 base+0, +1, +3, +5, +10, +15분이다. 설정에서 간격·범위를 바꾼다.
             # gate는 출발을 보장하는 시각이 아니라 그 이전 진입을 막는 허용시각이다.
-            offsets = range(0, self.config.departure_window_s + 1, self.config.departure_step_s)
+            c = self.config
+            if train.service.kind == "FREIGHT":
+              offsets = c.freight_departure_offsets_s
+            else:
+              offsets = range(0, c.departure_window_s + 1, c.departure_step_s)
             times = [base + offset for offset in offsets]
             times.append(max(base, plan.gates[ident]))
             # 기존 계획도 후보로 보존한다. 이미 합류 확정한 열차의 허용시각은 유지한다.
