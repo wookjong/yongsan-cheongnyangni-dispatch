@@ -70,11 +70,11 @@ class Config:
   #실측 반영 스위치. 실제 운행에서 본 보정(observed_*)은 기본으로 켠다.
   #observed_recovery: 늦어도 역 사이를 시간표 속도보다 빨리 달리지 않는다(FCFS·Beam 모두, recovery_speed_kmh 하한 없음).
   #  실측 7일: 용산 지연 60 s 이상 열차의 역간 주행시간 중앙값이 시간표와 -4~+4 s 차이다.
-  # beam_line_speed: observed_recovery를 켠 채 Beam의 recover·follow만 line_speed_kmh까지 허용한다(관제가 회복 운전을 지시하는 가정,
-  # Beam 효과의 상한).
+  #beam_line_speed: observed_recovery를 켠 채 Beam의 recover·follow만 line_speed_kmh까지 허용한다(관제가 회복 운전을 지시하는 가정).
+  #  기본으로 켠다. FCFS는 시간표 속도를 지키고(실측과 같음), Beam만 늦은 열차를 가속시킬 수 있다.
   #observed_dwell: 경의중앙 중간역에 실측 추가 정차시간(dwell.py)을 더한다.
   observed_recovery: bool = True
-  beam_line_speed: bool = False
+  beam_line_speed: bool = True
   observed_dwell: bool = True
   unfinished_wait_weight: float = 0.01
   max_simulation_s: float = 172800.0

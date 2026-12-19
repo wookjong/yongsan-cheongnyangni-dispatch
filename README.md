@@ -57,18 +57,18 @@ Beam은 후보를 여러 프로세스에서 동시에 평가한다(`--workers`, 
 | 왕십리 | 하행 대피선 사용을 가정한다(설정에서 `allow_ws_overtake`를 false로 지정하면 제외). 수인분당은 별도 승강장에서 연결선으로 본선에 합류한다. 반복선 2개(회차 180 s) |
 | 청량리 | KTX·화물 3번선(450 m), 경의중앙·ITX 4번선, 수인분당 별도 승강장. 화물은 3번선에 120 s(승무원 교대) 선다. ITX 회송은 통과한다 |
 | 순서 | 같은 출발 선로에서는 시간표 순서를 지킨다. 서로 다른 선로 사이에서만 순서를 바꿀 수 있다 |
-| 속도 | 선로 최고 90 km/h. 기본은 시간표 추종(다음 역 예정 시각을 지키는 가장 낮은 속도)이다. 늦으면 max(45 km/h, 지금 역 사이의 시간표 속도)까지 올린다 |
+| 속도 | 선로 최고 90 km/h. 기본은 시간표 추종(다음 역 예정 시각을 지키는 가장 낮은 속도)이다. 늦어도 FCFS는 역 사이를 시간표 속도로 달리고(실측과 같음), Beam은 회복 운전으로 90 km/h까지 가속할 수 있다 |
 | 용산 서행 | 용산에서 출발하는 열차는 처음 800 m를 30 km/h 이하로 달린다 |
 | 우선순위 | KTX 3, ITX 2, 경의중앙·수인분당 1, 화물 0.5 |
 
 폐색·분기기·승강장 배선·진로 충돌은 v4.6 연구 자료의 가정이며 실제 연동장치를 재현한 것이 아니다. 차량은 일정한 가속도·감속도로 달리고, 구배·곡선·신호 현시는 생략한다.
 
-실측에 맞춘 설정이다. `observed_recovery`와 `observed_dwell`은 기본으로 켜져 있고, `examples/config.json`은 둘 다 끈 계획값 설정이다(`--config examples/config.json`).
+실측에 맞춘 설정이다. `observed_recovery`, `beam_line_speed`, `observed_dwell`은 기본으로 켜져 있고, `examples/config.json`은 실측 보정 두 개(`observed_recovery`, `observed_dwell`)를 끈 계획값 설정이다(`--config examples/config.json`).
 
 | 설정 | 내용 |
 |---|---|
 | `observed_recovery` | 늦은 열차도 역 사이를 시간표 속도보다 빨리 달리지 않는다(실측 7일, 역간 주행시간이 시간표와 ±4 s) |
-| `beam_line_speed` | `observed_recovery`를 켠 채 Beam의 회복 운전만 90 km/h까지 허용한다(Beam 효과의 상한) |
+| `beam_line_speed` | `observed_recovery`를 켠 채 Beam의 회복 운전만 90 km/h까지 허용한다(관제가 회복 운전을 지시하는 가정). 끄면 Beam도 가속하지 않는다 |
 | `observed_dwell` | 경의중앙 중간역 정차에 실측 추가 정차시간을 더한다(서빙고 2, 옥수 2, 응봉 10 s) |
 
 ## 시간표 CSV
